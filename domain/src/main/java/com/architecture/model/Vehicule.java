@@ -12,15 +12,51 @@ public class Vehicule {
     private LocalDate dateAquisition;
     private StatutVehicule statut;
 
-    public Vehicule( String immatriculation, String marque, String modele, String motorisation, String couleur, LocalDate dateAquisition, StatutVehicule statut) {
-        this.immatriculation = immatriculation;
-        this.marque = marque;
-        this.modele = modele;
-        this.motorisation = motorisation;
-        this.couleur = couleur;
-        this.dateAquisition = dateAquisition;
-        this.statut = statut;
+    public Vehicule(String immatriculation, String marque, String modele, String motorisation, String couleur, LocalDate dateAquisition, StatutVehicule statut) {
+        this.immatriculation = requireNonBlank(immatriculation, "L'immatriculation est obligatoire").toUpperCase();
+        setMarque(marque);
+        setModele(modele);
+        setMotorisation(motorisation);
+        setCouleur(couleur);
+        setDateAquisition(dateAquisition);
+        this.statut = (statut != null) ? statut : StatutVehicule.DISPONIBLE;
     }
+
+    // --- Règles et transitions d'état métier ---
+
+    public boolean peutEtreLoue() {
+        return this.statut != StatutVehicule.EN_PANNE;
+    }
+
+    public void demarrerLocation() {
+        if (this.statut == StatutVehicule.EN_PANNE) {
+            throw new IllegalStateException("Impossible de louer un véhicule en panne");
+        }
+        if (this.statut == StatutVehicule.EN_LOCATION) {
+            throw new IllegalStateException("Le véhicule est déjà en location");
+        }
+        this.statut = StatutVehicule.EN_LOCATION;
+    }
+
+    public void terminerLocation() {
+        if (this.statut != StatutVehicule.EN_LOCATION) {
+            throw new IllegalStateException("Le véhicule n'est pas actuellement en location");
+        }
+        this.statut = StatutVehicule.DISPONIBLE;
+    }
+
+    public void declarerEnPanne() {
+        this.statut = StatutVehicule.EN_PANNE;
+    }
+
+    public void remettreDisponible() {
+        if (this.statut == StatutVehicule.EN_LOCATION) {
+            throw new IllegalStateException("Impossible de remettre disponible un véhicule en cours de location");
+        }
+        this.statut = StatutVehicule.DISPONIBLE;
+    }
+
+    // --- Getters & Setters d'attributs ---
 
     public String getImmatriculation() {
         return immatriculation;
@@ -46,33 +82,41 @@ public class Vehicule {
         return dateAquisition;
     }
 
-
     public StatutVehicule getStatut() {
         return statut;
     }
 
     public void setMarque(String marque) {
-        this.marque = marque;
+        this.marque = requireNonBlank(marque, "La marque est obligatoire");
     }
 
     public void setModele(String modele) {
-        this.modele = modele;
+        this.modele = requireNonBlank(modele, "Le modèle est obligatoire");
     }
 
     public void setMotorisation(String motorisation) {
-        this.motorisation = motorisation;
+        this.motorisation = requireNonBlank(motorisation, "La motorisation est obligatoire");
     }
 
     public void setCouleur(String couleur) {
-        this.couleur = couleur;
+        this.couleur = requireNonBlank(couleur, "La couleur est obligatoire");
     }
 
     public void setDateAquisition(LocalDate dateAquisition) {
+        if (dateAquisition == null) {
+            throw new IllegalArgumentException("La date d'acquisition est obligatoire");
+        }
+        if (dateAquisition.isAfter(LocalDate.now())) {
+            throw new IllegalArgumentException("La date d'acquisition ne peut pas être dans le futur");
+        }
         this.dateAquisition = dateAquisition;
     }
 
-    public void setStatut(StatutVehicule statut) {
-        this.statut = statut;
+    private static String requireNonBlank(String valeur, String message) {
+        if (valeur == null || valeur.isBlank()) {
+            throw new IllegalArgumentException(message);
+        }
+        return valeur.trim();
     }
 
     @Override

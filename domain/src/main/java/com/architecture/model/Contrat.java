@@ -1,24 +1,84 @@
 package com.architecture.model;
 
-import java.util.Objects;
 import java.time.LocalDate;
+import java.util.Objects;
 
 public class Contrat {
     private final String id;
-    private String clientId;
-    private String vehiculeId;
+    private final String clientId;
+    private final String vehiculeId;
     private LocalDate dateDebut;
     private LocalDate dateFin;
     private StatutContrat statutContrat;
 
     public Contrat(String id, String clientId, String vehiculeId, LocalDate dateDebut, LocalDate dateFin, StatutContrat statutContrat) {
         this.id = id;
-        this.clientId = clientId;
-        this.vehiculeId = vehiculeId;
+        this.clientId = requireNonBlank(clientId, "L'identifiant client est obligatoire");
+        this.vehiculeId = requireNonBlank(vehiculeId, "L'identifiant véhicule est obligatoire");
+        validerPeriode(dateDebut, dateFin);
         this.dateDebut = dateDebut;
         this.dateFin = dateFin;
-        this.statutContrat = statutContrat;
+        this.statutContrat = (statutContrat != null) ? statutContrat : StatutContrat.EN_ATTENTE;
     }
+
+    // --- Règles temporelles et chevauchement ---
+
+    public static void validerPeriode(LocalDate dateDebut, LocalDate dateFin) {
+        if (dateDebut == null || dateFin == null) {
+            throw new IllegalArgumentException("Les dates de début et de fin sont obligatoires");
+        }
+        if (dateFin.isBefore(dateDebut)) {
+            throw new IllegalArgumentException("La date de fin ne peut pas être antérieure à la date de début");
+        }
+    }
+
+    public boolean chevauche(LocalDate autreDebut, LocalDate autreFin) {
+        validerPeriode(autreDebut, autreFin);
+        return !this.dateDebut.isAfter(autreFin) && !this.dateFin.isBefore(autreDebut);
+    }
+
+    public boolean bloqueLeVehicule() {
+        return this.statutContrat == StatutContrat.EN_ATTENTE
+                || this.statutContrat == StatutContrat.EN_COURS
+                || this.statutContrat == StatutContrat.EN_RETARD;
+    }
+
+    // --- Transitions d'état métier ---
+
+    public void demarrer() {
+        if (this.statutContrat != StatutContrat.EN_ATTENTE) {
+            throw new IllegalStateException("Seul un contrat EN_ATTENTE peut être démarré");
+        }
+        this.statutContrat = StatutContrat.EN_COURS;
+    }
+
+    public void terminer() {
+        if (this.statutContrat != StatutContrat.EN_COURS && this.statutContrat != StatutContrat.EN_RETARD) {
+            throw new IllegalStateException("Seul un contrat EN_COURS ou EN_RETARD peut être terminé");
+        }
+        this.statutContrat = StatutContrat.TERMINE;
+    }
+
+    public void marquerEnRetard(LocalDate dateActuelle) {
+        if (dateActuelle == null) {
+            throw new IllegalArgumentException("La date de référence est obligatoire");
+        }
+        if (this.statutContrat == StatutContrat.EN_COURS && dateActuelle.isAfter(this.dateFin)) {
+            this.statutContrat = StatutContrat.EN_RETARD;
+        }
+    }
+
+    public void annuler() {
+        if (this.statutContrat == StatutContrat.TERMINE) {
+            throw new IllegalStateException("Un contrat déjà TERMINE ne peut pas être annulé");
+        }
+        if (this.statutContrat == StatutContrat.EN_COURS || this.statutContrat == StatutContrat.EN_RETARD) {
+            throw new IllegalStateException("Un contrat en cours ou en retard ne peut pas être simplement annulé");
+        }
+        this.statutContrat = StatutContrat.ANNULE;
+    }
+
+    // --- Getters ---
 
     public String getId() {
         return id;
@@ -44,8 +104,11 @@ public class Contrat {
         return statutContrat;
     }
 
-    public void setStatutContrat(StatutContrat statutContrat) {
-        this.statutContrat = statutContrat;
+    private static String requireNonBlank(String valeur, String message) {
+        if (valeur == null || valeur.isBlank()) {
+            throw new IllegalArgumentException(message);
+        }
+        return valeur.trim();
     }
 
     @Override
