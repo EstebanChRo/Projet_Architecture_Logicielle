@@ -8,15 +8,16 @@
 * [ ] Encapsuler les transitions d'état et invariants directement dans les modèles/services du domaine.
 
 [DOM-02] Règles métier & Validators
-* [ ] Unicité d'un client par (nom, prénom, dateNaissance).
-* [ ] Unicité du numPermis entre deux clients distincts.
-* [ ] Unicité d'un véhicule par immatriculation.
-* [ ] Autoriser un client à louer plusieurs véhicules sur une même période, mais interdire qu'un véhicule soit loué par plusieurs clients sur une période qui se chevauche.
-* [ ] Interdire la location/réservation d'un véhicule EN_PANNE.
-Cas "Véhicule en panne" : Lorsqu'un véhicule passe EN_PANNE, annuler automatiquement les contrats associés EN_ATTENTE (et prévoir le traitement/alerte pour un contrat EN_COURS si pertinent).
+* [x] Unicité d'un client par (nom, prénom, dateNaissance).
+* [x] Unicité du numPermis entre deux clients distincts.
+* [x] Unicité d'un véhicule par immatriculation.
+* [x] Autoriser un client à louer plusieurs véhicules sur une même période, mais interdire qu'un véhicule soit loué par plusieurs clients sur une période qui se chevauche.
+* [x] Interdire la location/réservation d'un véhicule EN_PANNE.
+Cas "Véhicule en panne" :
+* [x] Lorsqu'un véhicule passe EN_PANNE, annuler automatiquement les contrats associés EN_ATTENTE (et prévoir le traitement/alerte pour un contrat EN_COURS si pertinent).
 Cas "Temps qui passe" :
-* [ ] Si la dateFin d'un contrat EN_COURS est dépassée sans restitution, passer le contrat EN_RETARD.
-* [ ] Si ce retard empêche le démarrage d'un contrat suivant (EN_ATTENTE) sur le même véhicule, passer ce contrat suivant ANNULE.
+* [x] Si la dateFin d'un contrat EN_COURS est dépassée sans restitution, passer le contrat EN_RETARD.
+* [x] Si ce retard empêche le démarrage d'un contrat suivant (EN_ATTENTE) sur le même véhicule, passer ce contrat suivant ANNULE.
 
 [DOM-03] Exceptions métier
 * [ ] Créer des exceptions explicites (ClientDejaExistantException, PermisDejaUtiliseException, VehiculeDejaExistantException, VehiculeEnPanneException, ChevauchementLocationException, ContratNonModifiableException, RessourceIntrouvableException, etc.).
