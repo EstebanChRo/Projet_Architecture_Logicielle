@@ -1,6 +1,7 @@
 package com.architecture.model;
 
 import java.time.LocalDate;
+import java.util.Locale;
 import java.util.Objects;
 
 public class Vehicule {
@@ -9,16 +10,17 @@ public class Vehicule {
     private String modele;
     private String motorisation;
     private String couleur;
-    private LocalDate dateAquisition;
+    private LocalDate dateAcquisition;
     private StatutVehicule statut;
 
-    public Vehicule(String immatriculation, String marque, String modele, String motorisation, String couleur, LocalDate dateAquisition, StatutVehicule statut) {
-        this.immatriculation = requireNonBlank(immatriculation, "L'immatriculation est obligatoire").toUpperCase();
+    public Vehicule(String immatriculation, String marque, String modele, String motorisation, String couleur, LocalDate dateAcquisition, StatutVehicule statut) {
+        this.immatriculation = ValidationTexte.obligatoire(immatriculation, "L'immatriculation est obligatoire")
+                .toUpperCase(Locale.ROOT);
         setMarque(marque);
         setModele(modele);
         setMotorisation(motorisation);
         setCouleur(couleur);
-        setDateAquisition(dateAquisition);
+        setdateAcquisition(dateAcquisition);
         this.statut = (statut != null) ? statut : StatutVehicule.DISPONIBLE;
     }
 
@@ -78,8 +80,8 @@ public class Vehicule {
         return couleur;
     }
 
-    public LocalDate getDateAquisition() {
-        return dateAquisition;
+    public LocalDate getdateAcquisition() {
+        return dateAcquisition;
     }
 
     public StatutVehicule getStatut() {
@@ -87,61 +89,41 @@ public class Vehicule {
     }
 
     public void setMarque(String marque) {
-        this.marque = requireNonBlank(marque, "La marque est obligatoire");
+        this.marque = ValidationTexte.obligatoire(marque, "La marque est obligatoire");
     }
 
     public void setModele(String modele) {
-        this.modele = requireNonBlank(modele, "Le modèle est obligatoire");
+        this.modele = ValidationTexte.obligatoire(modele, "Le modèle est obligatoire");
     }
 
     public void setMotorisation(String motorisation) {
-        this.motorisation = requireNonBlank(motorisation, "La motorisation est obligatoire");
+        this.motorisation = ValidationTexte.obligatoire(motorisation, "La motorisation est obligatoire");
     }
 
     public void setCouleur(String couleur) {
-        this.couleur = requireNonBlank(couleur, "La couleur est obligatoire");
+        this.couleur = ValidationTexte.obligatoire(couleur, "La couleur est obligatoire");
     }
 
-    public void setDateAquisition(LocalDate dateAquisition) {
-        if (dateAquisition == null) {
+    public void setdateAcquisition(LocalDate dateAcquisition) {
+        if (dateAcquisition == null) {
             throw new IllegalArgumentException("La date d'acquisition est obligatoire");
         }
-        if (dateAquisition.isAfter(LocalDate.now())) {
+        if (dateAcquisition.isAfter(LocalDate.now())) {
             throw new IllegalArgumentException("La date d'acquisition ne peut pas être dans le futur");
         }
-        this.dateAquisition = dateAquisition;
-    }
-
-    private static String requireNonBlank(String valeur, String message) {
-        if (valeur == null || valeur.isBlank()) {
-            throw new IllegalArgumentException(message);
-        }
-        return valeur.trim();
+        this.dateAcquisition = dateAcquisition;
     }
 
     @Override
     public boolean equals(Object obj) {
         if (this == obj) return true;
-        if (obj == null || this.getClass() != obj.getClass()) return false;
-
+        if (obj == null || getClass() != obj.getClass()) return false;
         Vehicule vehicule = (Vehicule) obj;
-
-        if (this.immatriculation != null && vehicule.immatriculation != null) {
-            return this.immatriculation.equals(vehicule.immatriculation);
-        }
-        return Objects.equals(this.marque, vehicule.marque)
-                && Objects.equals(this.modele, vehicule.modele)
-                && Objects.equals(this.motorisation, vehicule.motorisation)
-                && Objects.equals(this.couleur, vehicule.couleur)
-                && Objects.equals(this.dateAquisition, vehicule.dateAquisition)
-                && Objects.equals(this.statut, vehicule.statut);
+        return Objects.equals(immatriculation, vehicule.immatriculation);
     }
 
     @Override
     public int hashCode() {
-        if (immatriculation != null) {
-            return Objects.hash(this.immatriculation);
-        }
-        return Objects.hash(this.marque, this.modele, this.motorisation, this.couleur, this.dateAquisition, this.statut);
+        return Objects.hash(immatriculation);
     }
 }

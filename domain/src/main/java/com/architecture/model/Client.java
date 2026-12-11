@@ -1,6 +1,7 @@
 package com.architecture.model;
 
 import java.time.LocalDate;
+import java.util.Locale;
 import java.util.Objects;
 
 public class Client {
@@ -12,7 +13,7 @@ public class Client {
     private String adresse;
 
     public Client(String id, String prenom, String nom, LocalDate dateNaissance, String numPermis, String adresse) {
-        this.id = id;
+        this.id = ValidationTexte.obligatoire(id, "L'identifiant client est obligatoire");
         setPrenom(prenom);
         setNom(nom);
         setDateNaissance(dateNaissance);
@@ -52,11 +53,11 @@ public class Client {
     }
 
     public void setPrenom(String prenom) {
-        this.prenom = requireNonBlank(prenom, "Le prénom est obligatoire");
+        this.prenom = ValidationTexte.obligatoire(prenom, "Le prénom est obligatoire");
     }
 
     public void setNom(String nom) {
-        this.nom = requireNonBlank(nom, "Le nom est obligatoire");
+        this.nom = ValidationTexte.obligatoire(nom, "Le nom est obligatoire");
     }
 
     public void setDateNaissance(LocalDate dateNaissance) {
@@ -70,42 +71,24 @@ public class Client {
     }
 
     public void setNumPermis(String numPermis) {
-        this.numPermis = requireNonBlank(numPermis, "Le numéro de permis est obligatoire").toUpperCase();
+        this.numPermis = ValidationTexte.obligatoire(numPermis, "Le numéro de permis est obligatoire")
+                .toUpperCase(Locale.ROOT);
     }
 
     public void setAdresse(String adresse) {
-        this.adresse = requireNonBlank(adresse, "L'adresse est obligatoire");
-    }
-
-    private static String requireNonBlank(String valeur, String message) {
-        if (valeur == null || valeur.isBlank()) {
-            throw new IllegalArgumentException(message);
-        }
-        return valeur.trim();
+        this.adresse = ValidationTexte.obligatoire(adresse, "L'adresse est obligatoire");
     }
 
     @Override
     public boolean equals(Object obj) {
         if (this == obj) return true;
-        if (obj == null || this.getClass() != obj.getClass()) return false;
-
+        if (obj == null || getClass() != obj.getClass()) return false;
         Client client = (Client) obj;
-
-        if (this.id != null && client.id != null) {
-            return this.id.equals(client.id);
-        }
-        return Objects.equals(this.nom, client.nom)
-                && Objects.equals(this.prenom, client.prenom)
-                && Objects.equals(this.dateNaissance, client.dateNaissance)
-                && Objects.equals(this.numPermis, client.numPermis)
-                && Objects.equals(this.adresse, client.adresse);
+        return Objects.equals(id, client.id);
     }
 
     @Override
     public int hashCode() {
-        if (id != null) {
-            return Objects.hash(this.id);
-        }
-        return Objects.hash(this.nom, this.prenom, this.dateNaissance, this.numPermis, this.adresse);
+        return Objects.hash(id);
     }
 }

@@ -6,7 +6,7 @@ import com.architecture.model.Vehicule;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
-import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -20,9 +20,11 @@ class ClientAndVehiculeValidatorTest {
         Client existing = client("1", "Alice", "Martin", "AB123");
 
         assertThrows(IllegalStateException.class,
-                () -> clientValidator.validerUnicite(client("2", "Alice", "Martin", "CD456"), List.of(existing)));
+                () -> clientValidator.validerUnicite(
+                        client("2", "Alice", "Martin", "CD456"), Optional.of(existing), Optional.empty()));
         assertThrows(IllegalStateException.class,
-                () -> clientValidator.validerUnicite(client("2", "Bob", "Durand", "ab123"), List.of(existing)));
+                () -> clientValidator.validerUnicite(
+                        client("2", "Bob", "Durand", "ab123"), Optional.empty(), Optional.of(existing)));
     }
 
     @Test
@@ -30,9 +32,9 @@ class ClientAndVehiculeValidatorTest {
         Client existing = client("1", "Alice", "Martin", "AB123");
 
         assertDoesNotThrow(() -> clientValidator.validerUnicite(
-                client("1", "Alice", "Martin", "AB123"), List.of(existing)));
+                client("1", "Alice", "Martin", "AB123"), Optional.of(existing), Optional.of(existing)));
         assertDoesNotThrow(() -> clientValidator.validerUnicite(
-                client("2", "Bob", "Durand", "CD456"), List.of(existing)));
+                client("2", "Bob", "Durand", "CD456"), Optional.empty(), Optional.empty()));
     }
 
     @Test
@@ -41,8 +43,10 @@ class ClientAndVehiculeValidatorTest {
 
         assertThrows(IllegalStateException.class,
                 () -> vehiculeValidator.validerUniciteImmatriculation(
-                        vehicule("ab-123-cd", StatutVehicule.DISPONIBLE), List.of(existing)));
-        assertDoesNotThrow(() -> vehiculeValidator.validerUniciteImmatriculation(existing, List.of(existing)));
+                        vehicule("ab-123-cd", StatutVehicule.DISPONIBLE), Optional.of(existing)));
+        assertDoesNotThrow(() -> vehiculeValidator.validerUniciteImmatriculation(existing, Optional.of(existing)));
+        assertDoesNotThrow(() -> vehiculeValidator.validerUniciteImmatriculation(
+                vehicule("XY-987-ZT", StatutVehicule.DISPONIBLE), Optional.of(existing)));
     }
 
     @Test

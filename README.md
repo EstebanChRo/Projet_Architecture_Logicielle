@@ -38,7 +38,7 @@
 
 ## Todo Cahier des Charges par Module
 ### Module domain (Cœur métier — 0 dépendance technique)
-[DOM-01] Modèles du domaine & Value Objects
+[DOM-01] Modèles du domaine
 * [X] Modéliser Client (id technique optionnel, nom, prénom, dateNaissance, numPermis, adresse).
 * [X] Modéliser Vehicule (id ou immatriculation, marque, modèle, motorisation, couleur, immatriculation, dateAcquisition, statut : DISPONIBLE, EN_LOCATION, EN_PANNE).
 * [X] Modéliser Contrat (id, clientId / Client, vehiculeId / Vehicule, dateDebut, dateFin, statut : EN_ATTENTE, EN_COURS, TERMINE, EN_RETARD, ANNULE).
@@ -50,11 +50,6 @@
 * [x] Unicité d'un véhicule par immatriculation.
 * [x] Autoriser un client à louer plusieurs véhicules sur une même période, mais interdire qu'un véhicule soit loué par plusieurs clients sur une période qui se chevauche.
 * [x] Interdire la location/réservation d'un véhicule EN_PANNE.
-Cas "Véhicule en panne" :
-* [x] Lorsqu'un véhicule passe EN_PANNE, annuler automatiquement les contrats associés EN_ATTENTE (et prévoir le traitement/alerte pour un contrat EN_COURS si pertinent).
-Cas "Temps qui passe" :
-* [x] Si la dateFin d'un contrat EN_COURS est dépassée sans restitution, passer le contrat EN_RETARD.
-* [x] Si ce retard empêche le démarrage d'un contrat suivant (EN_ATTENTE) sur le même véhicule, passer ce contrat suivant ANNULE.
 
 [DOM-03] Exceptions métier
 * [ ] Créer des exceptions explicites (ClientDejaExistantException, PermisDejaUtiliseException, VehiculeDejaExistantException, VehiculeEnPanneException, ChevauchementLocationException, ContratNonModifiableException, RessourceIntrouvableException, etc.).
@@ -71,6 +66,12 @@ Cas "Temps qui passe" :
 [DOM-06] Services du domaine (implémentations des ports in)
 * [ ] Implémenter ClientService, ContractService, VehiculeService en orchestrant validators, règles métier, ports out et publication d'événements.
 * [ ] Les services sont des classes Java pures : aucune annotation Spring (@Service, @Component, @Autowired), injection par constructeur uniquement. Leur instanciation est faite dans le module application (voir APP-01).
+Cas "Véhicule en panne" :
+* [ ] Lorsqu'un véhicule passe EN_PANNE, annuler automatiquement les contrats associés EN_ATTENTE (et prévoir le traitement/alerte pour un contrat EN_COURS si pertinent).
+Cas "Temps qui passe" :
+* [ ] Si la dateFin d'un contrat EN_COURS est dépassée sans restitution, passer le contrat EN_RETARD.
+* [ ] Si ce retard empêche le démarrage d'un contrat suivant (EN_ATTENTE) sur le même véhicule, passer ce contrat suivant ANNULE.
+
 
 [DOM-07] Ports out
 * [ ] Persistance : ClientPersistenceProvider, ContratPersistenceProvider, VehiculePersistenceProvider.

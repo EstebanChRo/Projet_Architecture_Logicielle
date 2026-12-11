@@ -1,6 +1,7 @@
 package com.architecture.model;
 
 import java.time.LocalDate;
+import java.util.Locale;
 import java.util.Objects;
 
 public class Contrat {
@@ -12,9 +13,10 @@ public class Contrat {
     private StatutContrat statutContrat;
 
     public Contrat(String id, String clientId, String vehiculeId, LocalDate dateDebut, LocalDate dateFin, StatutContrat statutContrat) {
-        this.id = id;
-        this.clientId = requireNonBlank(clientId, "L'identifiant client est obligatoire");
-        this.vehiculeId = requireNonBlank(vehiculeId, "L'identifiant véhicule est obligatoire");
+        this.id = ValidationTexte.obligatoire(id, "L'identifiant contrat est obligatoire");
+        this.clientId = ValidationTexte.obligatoire(clientId, "L'identifiant client est obligatoire");
+        this.vehiculeId = ValidationTexte.obligatoire(vehiculeId, "L'identifiant véhicule est obligatoire")
+                .toUpperCase(Locale.ROOT);
         validerPeriode(dateDebut, dateFin);
         this.dateDebut = dateDebut;
         this.dateFin = dateFin;
@@ -104,35 +106,16 @@ public class Contrat {
         return statutContrat;
     }
 
-    private static String requireNonBlank(String valeur, String message) {
-        if (valeur == null || valeur.isBlank()) {
-            throw new IllegalArgumentException(message);
-        }
-        return valeur.trim();
-    }
-
     @Override
     public boolean equals(Object obj) {
         if (this == obj) return true;
-        if (obj == null || this.getClass() != obj.getClass()) return false;
-
+        if (obj == null || getClass() != obj.getClass()) return false;
         Contrat contrat = (Contrat) obj;
-
-        if (this.id != null && contrat.id != null) {
-            return this.id.equals(contrat.id);
-        }
-        return Objects.equals(this.clientId, contrat.clientId)
-                && Objects.equals(this.vehiculeId, contrat.vehiculeId)
-                && Objects.equals(this.dateDebut, contrat.dateDebut)
-                && Objects.equals(this.dateFin, contrat.dateFin)
-                && Objects.equals(this.statutContrat, contrat.statutContrat);
+        return Objects.equals(id, contrat.id);
     }
 
     @Override
     public int hashCode() {
-        if (id != null) {
-            return Objects.hash(this.id);
-        }
-        return Objects.hash(this.clientId, this.vehiculeId, this.dateDebut, this.dateFin, this.statutContrat);
+        return Objects.hash(id);
     }
 }

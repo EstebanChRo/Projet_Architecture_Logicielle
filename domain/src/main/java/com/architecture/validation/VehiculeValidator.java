@@ -2,22 +2,21 @@ package com.architecture.validation;
 
 import com.architecture.model.Vehicule;
 
-import java.util.Collection;
 import java.util.Objects;
+import java.util.Optional;
 
 public class VehiculeValidator {
 
-    public void validerUniciteImmatriculation(Vehicule vehicule, Collection<Vehicule> vehiculesExistants) {
+    public void validerUniciteImmatriculation(Vehicule vehicule, Optional<Vehicule> vehiculeExistant) {
         Objects.requireNonNull(vehicule, "Le véhicule à valider est obligatoire");
-        Objects.requireNonNull(vehiculesExistants, "La liste des véhicules est obligatoire");
+        Objects.requireNonNull(vehiculeExistant, "Le résultat de recherche par immatriculation est obligatoire");
 
-        for (Vehicule existant : vehiculesExistants) {
-            Objects.requireNonNull(existant, "La liste des véhicules ne peut pas contenir null");
-            if (vehicule != existant
-                    && vehicule.getImmatriculation().equalsIgnoreCase(existant.getImmatriculation())) {
-                throw new IllegalStateException("Un véhicule avec cette immatriculation existe déjà");
-            }
-        }
+        vehiculeExistant
+                .filter(existant -> vehicule != existant
+                        && vehicule.getImmatriculation().equals(existant.getImmatriculation()))
+                .ifPresent(existant -> {
+                    throw new IllegalStateException("Un véhicule avec cette immatriculation existe déjà");
+                });
     }
 
     public void validerLouable(Vehicule vehicule) {
