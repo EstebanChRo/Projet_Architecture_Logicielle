@@ -1,5 +1,10 @@
 package com.architecture.model;
 
+import com.architecture.exception.VehiculeDejaEnLocationException;
+import com.architecture.exception.VehiculeEnLocationException;
+import com.architecture.exception.VehiculeEnPanneException;
+import com.architecture.exception.VehiculePasEnLocationException;
+
 import java.time.LocalDate;
 import java.util.Locale;
 import java.util.Objects;
@@ -32,17 +37,17 @@ public class Vehicule {
 
     public void demarrerLocation() {
         if (this.statut == StatutVehicule.EN_PANNE) {
-            throw new IllegalStateException("Impossible de louer un véhicule en panne");
+            throw new VehiculeEnPanneException("Impossible de louer un véhicule en panne");
         }
         if (this.statut == StatutVehicule.EN_LOCATION) {
-            throw new IllegalStateException("Le véhicule est déjà en location");
+            throw new VehiculeDejaEnLocationException("Le véhicule est déjà en location");
         }
         this.statut = StatutVehicule.EN_LOCATION;
     }
 
     public void terminerLocation() {
         if (this.statut != StatutVehicule.EN_LOCATION) {
-            throw new IllegalStateException("Le véhicule n'est pas actuellement en location");
+            throw new VehiculePasEnLocationException("Le véhicule n'est pas actuellement en location");
         }
         this.statut = StatutVehicule.DISPONIBLE;
     }
@@ -53,7 +58,8 @@ public class Vehicule {
 
     public void remettreDisponible() {
         if (this.statut == StatutVehicule.EN_LOCATION) {
-            throw new IllegalStateException("Impossible de remettre disponible un véhicule en cours de location");
+            throw new VehiculeEnLocationException(
+                    "Impossible de remettre disponible un véhicule en cours de location");
         }
         this.statut = StatutVehicule.DISPONIBLE;
     }

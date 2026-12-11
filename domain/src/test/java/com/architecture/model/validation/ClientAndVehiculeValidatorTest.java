@@ -1,8 +1,15 @@
-package com.architecture.validation;
+package com.architecture.model.validation;
 
+import com.architecture.exception.ClientDejaExistantException;
+import com.architecture.exception.PermisDejaUtiliseException;
+import com.architecture.exception.VehiculeDejaExistantException;
+import com.architecture.exception.VehiculeEnPanneException;
 import com.architecture.model.Client;
 import com.architecture.model.StatutVehicule;
 import com.architecture.model.Vehicule;
+import com.architecture.validation.ClientValidator;
+import com.architecture.validation.VehiculeValidator;
+
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
@@ -19,10 +26,10 @@ class ClientAndVehiculeValidatorTest {
     void rejectsDuplicateClientIdentityAndPermit() {
         Client existing = client("1", "Alice", "Martin", "AB123");
 
-        assertThrows(IllegalStateException.class,
+        assertThrows(ClientDejaExistantException.class,
                 () -> clientValidator.validerUnicite(
                         client("2", "Alice", "Martin", "CD456"), Optional.of(existing), Optional.empty()));
-        assertThrows(IllegalStateException.class,
+        assertThrows(PermisDejaUtiliseException.class,
                 () -> clientValidator.validerUnicite(
                         client("2", "Bob", "Durand", "ab123"), Optional.empty(), Optional.of(existing)));
     }
@@ -41,7 +48,7 @@ class ClientAndVehiculeValidatorTest {
     void rejectsDuplicateVehicleRegistrationAndAllowsRevalidatingSameInstance() {
         Vehicule existing = vehicule("AB-123-CD", StatutVehicule.DISPONIBLE);
 
-        assertThrows(IllegalStateException.class,
+        assertThrows(VehiculeDejaExistantException.class,
                 () -> vehiculeValidator.validerUniciteImmatriculation(
                         vehicule("ab-123-cd", StatutVehicule.DISPONIBLE), Optional.of(existing)));
         assertDoesNotThrow(() -> vehiculeValidator.validerUniciteImmatriculation(existing, Optional.of(existing)));
@@ -51,7 +58,7 @@ class ClientAndVehiculeValidatorTest {
 
     @Test
     void rejectsVehicleInBreakdownForRental() {
-        assertThrows(IllegalStateException.class,
+        assertThrows(VehiculeEnPanneException.class,
                 () -> vehiculeValidator.validerLouable(vehicule("AB-123-CD", StatutVehicule.EN_PANNE)));
     }
 

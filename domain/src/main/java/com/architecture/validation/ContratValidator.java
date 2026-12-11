@@ -1,5 +1,6 @@
 package com.architecture.validation;
 
+import com.architecture.exception.ChevauchementLocationException;
 import com.architecture.model.Contrat;
 import com.architecture.model.StatutContrat;
 import com.architecture.model.Vehicule;
@@ -52,7 +53,8 @@ public class ContratValidator {
                 ? dateActuelle
                 : existant.getDateFin();
         if (contrat.chevauche(existant.getDateDebut(), finOccupation)) {
-            throw new IllegalStateException("Une location active existe déjà pour ce véhicule sur cette période");
+            throw new ChevauchementLocationException(
+                    "Une location active existe déjà pour ce véhicule sur cette période");
         }
     }
 

@@ -1,5 +1,7 @@
 package com.architecture.model;
 
+import com.architecture.exception.ContratNonModifiableException;
+
 import java.time.LocalDate;
 import java.util.Locale;
 import java.util.Objects;
@@ -49,14 +51,14 @@ public class Contrat {
 
     public void demarrer() {
         if (this.statutContrat != StatutContrat.EN_ATTENTE) {
-            throw new IllegalStateException("Seul un contrat EN_ATTENTE peut être démarré");
+            throw new ContratNonModifiableException("Seul un contrat EN_ATTENTE peut être démarré");
         }
         this.statutContrat = StatutContrat.EN_COURS;
     }
 
     public void terminer() {
         if (this.statutContrat != StatutContrat.EN_COURS && this.statutContrat != StatutContrat.EN_RETARD) {
-            throw new IllegalStateException("Seul un contrat EN_COURS ou EN_RETARD peut être terminé");
+            throw new ContratNonModifiableException("Seul un contrat EN_COURS ou EN_RETARD peut être terminé");
         }
         this.statutContrat = StatutContrat.TERMINE;
     }
@@ -72,10 +74,11 @@ public class Contrat {
 
     public void annuler() {
         if (this.statutContrat == StatutContrat.TERMINE) {
-            throw new IllegalStateException("Un contrat déjà TERMINE ne peut pas être annulé");
+            throw new ContratNonModifiableException("Un contrat déjà TERMINE ne peut pas être annulé");
         }
         if (this.statutContrat == StatutContrat.EN_COURS || this.statutContrat == StatutContrat.EN_RETARD) {
-            throw new IllegalStateException("Un contrat en cours ou en retard ne peut pas être simplement annulé");
+            throw new ContratNonModifiableException(
+                    "Un contrat en cours ou en retard ne peut pas être simplement annulé");
         }
         this.statutContrat = StatutContrat.ANNULE;
     }

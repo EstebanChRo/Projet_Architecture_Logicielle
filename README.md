@@ -52,7 +52,7 @@
 * [x] Interdire la location/réservation d'un véhicule EN_PANNE.
 
 [DOM-03] Exceptions métier
-* [ ] Créer des exceptions explicites (ClientDejaExistantException, PermisDejaUtiliseException, VehiculeDejaExistantException, VehiculeEnPanneException, ChevauchementLocationException, ContratNonModifiableException, RessourceIntrouvableException, etc.).
+* [X] Créer des exceptions explicites non vérifiées sous une classe de base commune (ClientDejaExistantException, PermisDejaUtiliseException, VehiculeDejaExistantException, VehiculeEnPanneException, ChevauchementLocationException, ContratNonModifiableException, RessourceIntrouvableException, ainsi que les erreurs de transition de véhicule).
 
 [DOM-04] Événement métier
 * [ ] Définir l'événement VehiculeEnPanneEvent (identifiant/immatriculation du véhicule, horodatage, contexte utile).

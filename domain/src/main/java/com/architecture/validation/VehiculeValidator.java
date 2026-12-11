@@ -1,5 +1,7 @@
 package com.architecture.validation;
 
+import com.architecture.exception.VehiculeDejaExistantException;
+import com.architecture.exception.VehiculeEnPanneException;
 import com.architecture.model.Vehicule;
 
 import java.util.Objects;
@@ -15,14 +17,14 @@ public class VehiculeValidator {
                 .filter(existant -> vehicule != existant
                         && vehicule.getImmatriculation().equals(existant.getImmatriculation()))
                 .ifPresent(existant -> {
-                    throw new IllegalStateException("Un véhicule avec cette immatriculation existe déjà");
+                    throw new VehiculeDejaExistantException("Un véhicule avec cette immatriculation existe déjà");
                 });
     }
 
     public void validerLouable(Vehicule vehicule) {
         Objects.requireNonNull(vehicule, "Le véhicule à valider est obligatoire");
         if (!vehicule.peutEtreLoue()) {
-            throw new IllegalStateException("Impossible de louer ou réserver un véhicule en panne");
+            throw new VehiculeEnPanneException("Impossible de louer ou réserver un véhicule en panne");
         }
     }
 }
