@@ -1,11 +1,48 @@
 # Projet_Architecture_Logicielle
+
+## architecture hexagonale :
+**Un Module domain**
+* Un service pour chacun (client, contrat, véhicule) (**implements des interfaces in**)
+* Validators
+* Exceptions métiers
+* Définition de l'event panne véhicule
+* Model domains réutilisé dans les autres modules
+* Les interfaces des ports in et out
+    * (in) : 3 Ports in (ClientUseCase, ContractUseCase, VehiculeUseCase)
+    * (out) : 3 port out BBD (ClientPersistenceProvider, ContratPersistenceProvidern VehiculePersistenceProvider)
+    * (out) : 1 port out (VehiculeStatutEventPublisher)
+
+**Adapter REST API (in) :**
+* ends points basiques (client, véhicule, contrat) delete, create, update, etc -> 3 controller (appelle les UseCase de domaine)
+* DTO et Mappers
+
+**Adapter BDD MongoBD (out) :**
+* Implements les 3 interfaces out de domain
+* Les 3 repositories
+* Entities et Mappers
+
+**Adapter listeners (in) :**
+* EventListeners Cas où un véhicule est en panne véhicule (appelle les UseCase de domaine)
+
+**Adapter Writer (out) :**
+* implémenté l'interface VehiculeStatutEventPublisher
+* EventPublisher
+
+**Adapters scheduler (in) :**
+* clock toutes les X minites et appelle UseCase
+
+**application**
+* Configuration des beans (services du domaine, ports out, clock)
+* Classe main (scan des adapters, activation du scheduler)
+
+
 ## Todo Cahier des Charges par Module
 ### Module domain (Cœur métier — 0 dépendance technique)
 [DOM-01] Modèles du domaine & Value Objects
-* [ ] Modéliser Client (id technique optionnel, nom, prénom, dateNaissance, numPermis, adresse).
-* [ ] Modéliser Vehicule (id ou immatriculation, marque, modèle, motorisation, couleur, immatriculation, dateAcquisition, statut : DISPONIBLE, EN_LOCATION, EN_PANNE).
-* [ ] Modéliser Contrat (id, clientId / Client, vehiculeId / Vehicule, dateDebut, dateFin, statut : EN_ATTENTE, EN_COURS, TERMINE, EN_RETARD, ANNULE).
-* [ ] Encapsuler les transitions d'état et invariants directement dans les modèles/services du domaine.
+* [X] Modéliser Client (id technique optionnel, nom, prénom, dateNaissance, numPermis, adresse).
+* [X] Modéliser Vehicule (id ou immatriculation, marque, modèle, motorisation, couleur, immatriculation, dateAcquisition, statut : DISPONIBLE, EN_LOCATION, EN_PANNE).
+* [X] Modéliser Contrat (id, clientId / Client, vehiculeId / Vehicule, dateDebut, dateFin, statut : EN_ATTENTE, EN_COURS, TERMINE, EN_RETARD, ANNULE).
+* [X] Encapsuler les transitions d'état et invariants directement dans les modèles/services du domaine.
 
 [DOM-02] Règles métier & Validators
 * [x] Unicité d'un client par (nom, prénom, dateNaissance).
