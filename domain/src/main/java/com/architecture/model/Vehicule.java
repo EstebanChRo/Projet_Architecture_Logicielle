@@ -65,6 +65,18 @@ public class Vehicule {
         this.statut = StatutVehicule.DISPONIBLE;
     }
 
+    /**
+     * Modifie les caractéristiques sans altérer l'immatriculation ni le statut métier.
+     */
+    public void modifierCaracteristiques(
+            String marque, String modele, String motorisation, String couleur, LocalDate dateAcquisition) {
+        setMarque(marque);
+        setModele(modele);
+        setMotorisation(motorisation);
+        setCouleur(couleur);
+        setdateAcquisition(dateAcquisition);
+    }
+
     // --- Getters & Setters d'attributs ---
 
     public Immatriculation getImmatriculation() {
@@ -114,9 +126,6 @@ public class Vehicule {
     public void setdateAcquisition(LocalDate dateAcquisition) {
         if (dateAcquisition == null) {
             throw new IllegalArgumentException("La date d'acquisition est obligatoire");
-        }
-        if (dateAcquisition.isAfter(LocalDate.now())) {
-            throw new IllegalArgumentException("La date d'acquisition ne peut pas être dans le futur");
         }
         this.dateAcquisition = dateAcquisition;
     }
