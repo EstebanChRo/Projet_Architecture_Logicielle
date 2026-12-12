@@ -41,7 +41,11 @@ public interface ContractUseCase {
     Contrat update(Contrat contrat);
 
     /**
+     * Supprime un contrat. Un contrat EN_COURS ne peut pas être supprimé : on perdrait
+     * le lien entre le client et le véhicule qu'il n'a pas encore restitué.
+     *
      * @throws RessourceIntrouvableException si aucun contrat ne correspond à l'identifiant
+     * @throws ContratNonModifiableException si le contrat est EN_COURS
      */
     void delete(ContractId id);
 
