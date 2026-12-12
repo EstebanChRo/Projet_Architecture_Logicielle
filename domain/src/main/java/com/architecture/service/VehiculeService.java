@@ -4,6 +4,7 @@ import com.architecture.event.VehiculeEnPanneEvent;
 import com.architecture.exception.RessourceIntrouvableException;
 import com.architecture.exception.VehiculeAvecContratsActifsException;
 import com.architecture.exception.VehiculeEnLocationException;
+import com.architecture.model.Contrat;
 import com.architecture.model.Immatriculation;
 import com.architecture.model.StatutContrat;
 import com.architecture.model.StatutVehicule;
@@ -111,6 +112,13 @@ public class VehiculeService implements VehiculeUseCase {
 
         vehicule.declarerEnPanne();
         Vehicule vehiculeEnPanne = persistenceProvider.save(vehicule);
+        for (Contrat contrat : contratPersistenceProvider.findAll()) {
+            if (contrat.getVehiculeId().equals(immatriculation)
+                    && contrat.getStatutContrat() == StatutContrat.EN_ATTENTE) {
+                contrat.annuler();
+                contratPersistenceProvider.save(contrat);
+            }
+        }
         eventPublisher.publish(new VehiculeEnPanneEvent(
                 vehiculeEnPanne.getImmatriculation(), statutPrecedent, clock.instant()));
         return vehiculeEnPanne;

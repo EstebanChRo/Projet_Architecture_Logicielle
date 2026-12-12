@@ -88,7 +88,8 @@ public interface ContractUseCase {
     /**
      * Annule les contrats EN_ATTENTE dont le véhicule n'a pas été restitué
      * par la location précédente (contrat en retard) et ne peut donc pas démarrer.
-     * Le délai toléré avant annulation est une règle définie dans le domaine.
+     * Le délai toléré est de zéro jour après la dateFin prévue ; le contrat suivant
+     * n'est annulé qu'à partir de sa dateDebut.
      * L'opération doit être idempotente : la relancer ne modifie pas des contrats déjà traités.
      *
      * @return les contrats annulés lors de cet appel

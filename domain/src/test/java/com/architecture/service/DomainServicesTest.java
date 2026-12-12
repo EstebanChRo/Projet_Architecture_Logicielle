@@ -102,10 +102,26 @@ class DomainServicesTest {
         TestData data = new TestData();
         Vehicule vehicle = data.vehicle(StatutVehicule.EN_LOCATION);
         data.vehicles.save(vehicle);
+        Contrat pending = data.contract(
+                "pending-damaged-vehicle", vehicle.getImmatriculation(), StatutContrat.EN_ATTENTE,
+                LocalDate.of(2026, 3, 15), LocalDate.of(2026, 3, 18));
+        Contrat running = data.contract(
+                "running-damaged-vehicle", vehicle.getImmatriculation(), StatutContrat.EN_COURS,
+                LocalDate.of(2026, 3, 10), LocalDate.of(2026, 3, 15));
+        Immatriculation otherVehicleId = new Immatriculation("XY-987-ZT");
+        Contrat otherVehiclePending = data.contract(
+                "other-pending-damaged-vehicle", otherVehicleId, StatutContrat.EN_ATTENTE,
+                LocalDate.of(2026, 3, 15), LocalDate.of(2026, 3, 18));
+        data.contracts.save(pending);
+        data.contracts.save(running);
+        data.contracts.save(otherVehiclePending);
 
         Vehicule damaged = data.vehicleService().declareDamaged(vehicle.getImmatriculation());
 
         assertEquals(StatutVehicule.EN_PANNE, damaged.getStatut());
+        assertEquals(StatutContrat.ANNULE, pending.getStatutContrat());
+        assertEquals(StatutContrat.EN_COURS, running.getStatutContrat());
+        assertEquals(StatutContrat.EN_ATTENTE, otherVehiclePending.getStatutContrat());
         assertEquals(List.of(new VehiculeEnPanneEvent(
                 vehicle.getImmatriculation(), StatutVehicule.EN_LOCATION, CLOCK.instant())),
                 data.eventPublisher.events);
@@ -297,10 +313,34 @@ class DomainServicesTest {
     }
 
     @Test
-    void explicitlyDefersUnreturnedVehicleUseCase() {
+    void cancelContractsWithUnreturnedVehicleCancelsOnlyBlockedStartedBookings() {
         TestData data = new TestData();
-        assertThrows(UnsupportedOperationException.class,
-                () -> data.contractService().cancelContractsWithUnreturnedVehicle());
+        Immatriculation overdueVehicleId = new Immatriculation("AB-123-CD");
+        Immatriculation otherVehicleId = new Immatriculation("XY-987-ZT");
+        Contrat overdue = data.contract(
+                "overdue-booking", overdueVehicleId, StatutContrat.EN_RETARD,
+                LocalDate.of(2026, 3, 1), LocalDate.of(2026, 3, 14));
+        Contrat startedPending = data.contract(
+                "started-pending-booking", overdueVehicleId, StatutContrat.EN_ATTENTE,
+                LocalDate.of(2026, 3, 15), LocalDate.of(2026, 3, 17));
+        Contrat futurePending = data.contract(
+                "future-pending-booking", overdueVehicleId, StatutContrat.EN_ATTENTE,
+                LocalDate.of(2026, 3, 16), LocalDate.of(2026, 3, 18));
+        Contrat otherVehiclePending = data.contract(
+                "other-vehicle-pending-booking", otherVehicleId, StatutContrat.EN_ATTENTE,
+                LocalDate.of(2026, 3, 15), LocalDate.of(2026, 3, 17));
+        data.contracts.save(overdue);
+        data.contracts.save(startedPending);
+        data.contracts.save(futurePending);
+        data.contracts.save(otherVehiclePending);
+
+        List<Contrat> cancelled = data.contractService().cancelContractsWithUnreturnedVehicle();
+
+        assertEquals(List.of(startedPending), cancelled);
+        assertEquals(StatutContrat.ANNULE, startedPending.getStatutContrat());
+        assertEquals(StatutContrat.EN_ATTENTE, futurePending.getStatutContrat());
+        assertEquals(StatutContrat.EN_ATTENTE, otherVehiclePending.getStatutContrat());
+        assertEquals(List.of(), data.contractService().cancelContractsWithUnreturnedVehicle());
     }
 
     private static final class TestData {

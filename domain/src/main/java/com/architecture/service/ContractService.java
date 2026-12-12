@@ -29,6 +29,8 @@ import java.util.Optional;
  * Implémentation du cas d'utilisation métier des contrats.
  */
 public class ContractService implements ContractUseCase {
+    private static final long DELAI_TOLERE_AVANT_ANNULATION_JOURS = 0;
+
     private final ContratPersistenceProvider contratPersistenceProvider;
     private final ClientPersistenceProvider clientPersistenceProvider;
     private final VehiculePersistenceProvider vehiculePersistenceProvider;
@@ -174,8 +176,28 @@ public class ContractService implements ContractUseCase {
 
     @Override
     public List<Contrat> cancelContractsWithUnreturnedVehicle() {
-        throw new UnsupportedOperationException(
-                "L'annulation des contrats bloqués sera implémentée à l'étape 2");
+        LocalDate aujourdhui = dateActuelle();
+        List<Contrat> contrats = contratPersistenceProvider.findAll();
+        List<Contrat> contratsEnRetard = contrats.stream()
+                .filter(contrat -> contrat.getStatutContrat() == StatutContrat.EN_RETARD)
+                .filter(contrat -> aujourdhui.isAfter(
+                        contrat.getDateFin().plusDays(DELAI_TOLERE_AVANT_ANNULATION_JOURS)))
+                .toList();
+
+        List<Contrat> contratsABloquer = contrats.stream()
+                .filter(contrat -> contrat.getStatutContrat() == StatutContrat.EN_ATTENTE)
+                .filter(contrat -> !contrat.getDateDebut().isAfter(aujourdhui))
+                .filter(contrat -> contratsEnRetard.stream().anyMatch(enRetard ->
+                        enRetard.getVehiculeId().equals(contrat.getVehiculeId())
+                                && enRetard.getDateFin().isBefore(contrat.getDateDebut())))
+                .toList();
+
+        List<Contrat> contratsAnnules = new ArrayList<>(contratsABloquer.size());
+        for (Contrat contrat : contratsABloquer) {
+            contrat.annuler();
+            contratsAnnules.add(contratPersistenceProvider.save(contrat));
+        }
+        return contratsAnnules;
     }
 
     private void validerAbsenceChevauchement(Contrat contrat, LocalDate aujourdhui) {
