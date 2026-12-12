@@ -2,7 +2,10 @@ package com.architecture.model.validation;
 
 import com.architecture.exception.ChevauchementLocationException;
 import com.architecture.exception.VehiculeEnPanneException;
+import com.architecture.model.ClientId;
+import com.architecture.model.ContractId;
 import com.architecture.model.Contrat;
+import com.architecture.model.Immatriculation;
 import com.architecture.model.StatutContrat;
 import com.architecture.model.StatutVehicule;
 import com.architecture.model.Vehicule;
@@ -11,8 +14,10 @@ import com.architecture.validation.VehiculeValidator;
 
 import org.junit.jupiter.api.Test;
 
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.Optional;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -81,11 +86,20 @@ class ContratValidatorTest {
 
     private Contrat contrat(String id, String clientId, String vehiculeId,
                             String debut, String fin, StatutContrat statut) {
-        return new Contrat(id, clientId, vehiculeId, LocalDate.parse(debut), LocalDate.parse(fin), statut);
+        return new Contrat(contractId(id), clientId(clientId), new Immatriculation(vehiculeId),
+                LocalDate.parse(debut), LocalDate.parse(fin), statut);
     }
 
     private Vehicule vehicule(StatutVehicule statut) {
-        return new Vehicule("AB-123-CD", "Marque", "Modele", "Essence", "Noir",
+        return new Vehicule(new Immatriculation("AB-123-CD"), "Marque", "Modele", "Essence", "Noir",
                 LocalDate.of(2020, 1, 1), statut);
+    }
+
+    private static ContractId contractId(String libelle) {
+        return new ContractId(UUID.nameUUIDFromBytes(("contrat:" + libelle).getBytes(StandardCharsets.UTF_8)));
+    }
+
+    private static ClientId clientId(String libelle) {
+        return new ClientId(UUID.nameUUIDFromBytes(("client:" + libelle).getBytes(StandardCharsets.UTF_8)));
     }
 }

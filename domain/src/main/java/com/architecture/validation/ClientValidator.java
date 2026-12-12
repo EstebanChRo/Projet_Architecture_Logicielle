@@ -21,7 +21,7 @@ public class ClientValidator {
             throw new ClientDejaExistantException("Un client avec cette identité existe déjà");
                 });
         memeNumeroPermis.filter(existant -> !estMemeEnregistrement(client, existant))
-                .filter(existant -> client.getNumPermis().equalsIgnoreCase(existant.getNumPermis()))
+                .filter(existant -> client.getNumPermis().equals(existant.getNumPermis()))
                 .ifPresent(existant -> {
             throw new PermisDejaUtiliseException("Ce numéro de permis est déjà utilisé par un autre client");
                 });

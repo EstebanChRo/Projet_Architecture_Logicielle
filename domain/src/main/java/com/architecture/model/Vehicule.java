@@ -6,11 +6,10 @@ import com.architecture.exception.VehiculeEnPanneException;
 import com.architecture.exception.VehiculePasEnLocationException;
 
 import java.time.LocalDate;
-import java.util.Locale;
 import java.util.Objects;
 
 public class Vehicule {
-    private final String immatriculation;
+    private final Immatriculation immatriculation;
     private String marque;
     private String modele;
     private String motorisation;
@@ -18,9 +17,11 @@ public class Vehicule {
     private LocalDate dateAcquisition;
     private StatutVehicule statut;
 
-    public Vehicule(String immatriculation, String marque, String modele, String motorisation, String couleur, LocalDate dateAcquisition, StatutVehicule statut) {
-        this.immatriculation = ValidationTexte.obligatoire(immatriculation, "L'immatriculation est obligatoire")
-                .toUpperCase(Locale.ROOT);
+    public Vehicule(Immatriculation immatriculation, String marque, String modele, String motorisation, String couleur, LocalDate dateAcquisition, StatutVehicule statut) {
+        if (immatriculation == null) {
+            throw new IllegalArgumentException("L'immatriculation est obligatoire");
+        }
+        this.immatriculation = immatriculation;
         setMarque(marque);
         setModele(modele);
         setMotorisation(motorisation);
@@ -66,7 +67,7 @@ public class Vehicule {
 
     // --- Getters & Setters d'attributs ---
 
-    public String getImmatriculation() {
+    public Immatriculation getImmatriculation() {
         return immatriculation;
     }
 

@@ -1,19 +1,21 @@
 package com.architecture.model;
 
 import java.time.LocalDate;
-import java.util.Locale;
 import java.util.Objects;
 
 public class Client {
-    private final String id;
+    private final ClientId id;
     private String prenom;
     private String nom;
     private LocalDate dateNaissance;
-    private String numPermis;
+    private NumPermis numPermis;
     private String adresse;
 
-    public Client(String id, String prenom, String nom, LocalDate dateNaissance, String numPermis, String adresse) {
-        this.id = ValidationTexte.obligatoire(id, "L'identifiant client est obligatoire");
+    public Client(ClientId id, String prenom, String nom, LocalDate dateNaissance, NumPermis numPermis, String adresse) {
+        if (id == null) {
+            throw new IllegalArgumentException("L'identifiant client est obligatoire");
+        }
+        this.id = id;
         setPrenom(prenom);
         setNom(nom);
         setDateNaissance(dateNaissance);
@@ -28,7 +30,7 @@ public class Client {
                 && this.dateNaissance.equals(autre.dateNaissance);
     }
 
-    public String getId() {
+    public ClientId getId() {
         return id;
     }
 
@@ -44,7 +46,7 @@ public class Client {
         return dateNaissance;
     }
 
-    public String getNumPermis() {
+    public NumPermis getNumPermis() {
         return numPermis;
     }
 
@@ -70,9 +72,11 @@ public class Client {
         this.dateNaissance = dateNaissance;
     }
 
-    public void setNumPermis(String numPermis) {
-        this.numPermis = ValidationTexte.obligatoire(numPermis, "Le numéro de permis est obligatoire")
-                .toUpperCase(Locale.ROOT);
+    public void setNumPermis(NumPermis numPermis) {
+        if (numPermis == null) {
+            throw new IllegalArgumentException("Le numéro de permis est obligatoire");
+        }
+        this.numPermis = numPermis;
     }
 
     public void setAdresse(String adresse) {

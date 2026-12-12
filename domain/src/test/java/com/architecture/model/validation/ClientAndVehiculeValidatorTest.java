@@ -5,6 +5,9 @@ import com.architecture.exception.PermisDejaUtiliseException;
 import com.architecture.exception.VehiculeDejaExistantException;
 import com.architecture.exception.VehiculeEnPanneException;
 import com.architecture.model.Client;
+import com.architecture.model.ClientId;
+import com.architecture.model.Immatriculation;
+import com.architecture.model.NumPermis;
 import com.architecture.model.StatutVehicule;
 import com.architecture.model.Vehicule;
 import com.architecture.validation.ClientValidator;
@@ -12,8 +15,10 @@ import com.architecture.validation.VehiculeValidator;
 
 import org.junit.jupiter.api.Test;
 
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.Optional;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -63,11 +68,15 @@ class ClientAndVehiculeValidatorTest {
     }
 
     private Client client(String id, String prenom, String nom, String permis) {
-        return new Client(id, prenom, nom, LocalDate.of(1990, 1, 1), permis, "1 rue de Paris");
+        return new Client(clientId(id), prenom, nom, LocalDate.of(1990, 1, 1), new NumPermis(permis), "1 rue de Paris");
     }
 
     private Vehicule vehicule(String immatriculation, StatutVehicule statut) {
-        return new Vehicule(immatriculation, "Marque", "Modele", "Essence", "Noir",
+        return new Vehicule(new Immatriculation(immatriculation), "Marque", "Modele", "Essence", "Noir",
                 LocalDate.of(2020, 1, 1), statut);
+    }
+
+    private static ClientId clientId(String libelle) {
+        return new ClientId(UUID.nameUUIDFromBytes(("client:" + libelle).getBytes(StandardCharsets.UTF_8)));
     }
 }

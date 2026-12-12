@@ -3,22 +3,29 @@ package com.architecture.model;
 import com.architecture.exception.ContratNonModifiableException;
 
 import java.time.LocalDate;
-import java.util.Locale;
 import java.util.Objects;
 
 public class Contrat {
-    private final String id;
-    private final String clientId;
-    private final String vehiculeId;
+    private final ContractId id;
+    private final ClientId clientId;
+    private final Immatriculation vehiculeId;
     private LocalDate dateDebut;
     private LocalDate dateFin;
     private StatutContrat statutContrat;
 
-    public Contrat(String id, String clientId, String vehiculeId, LocalDate dateDebut, LocalDate dateFin, StatutContrat statutContrat) {
-        this.id = ValidationTexte.obligatoire(id, "L'identifiant contrat est obligatoire");
-        this.clientId = ValidationTexte.obligatoire(clientId, "L'identifiant client est obligatoire");
-        this.vehiculeId = ValidationTexte.obligatoire(vehiculeId, "L'identifiant véhicule est obligatoire")
-                .toUpperCase(Locale.ROOT);
+    public Contrat(ContractId id, ClientId clientId, Immatriculation vehiculeId, LocalDate dateDebut, LocalDate dateFin, StatutContrat statutContrat) {
+        if (id == null) {
+            throw new IllegalArgumentException("L'identifiant contrat est obligatoire");
+        }
+        if (clientId == null) {
+            throw new IllegalArgumentException("L'identifiant client est obligatoire");
+        }
+        if (vehiculeId == null) {
+            throw new IllegalArgumentException("L'identifiant véhicule est obligatoire");
+        }
+        this.id = id;
+        this.clientId = clientId;
+        this.vehiculeId = vehiculeId;
         validerPeriode(dateDebut, dateFin);
         this.dateDebut = dateDebut;
         this.dateFin = dateFin;
@@ -85,15 +92,15 @@ public class Contrat {
 
     // --- Getters ---
 
-    public String getId() {
+    public ContractId getId() {
         return id;
     }
 
-    public String getClientId() {
+    public ClientId getClientId() {
         return clientId;
     }
 
-    public String getVehiculeId() {
+    public Immatriculation getVehiculeId() {
         return vehiculeId;
     }
 
