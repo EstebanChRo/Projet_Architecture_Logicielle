@@ -90,6 +90,27 @@ public class Contrat {
         this.statutContrat = StatutContrat.ANNULE;
     }
 
+    /**
+     * Retourne une version modifiée du contrat, sans changer son identifiant ni son statut.
+     *
+     * @throws ContratNonModifiableException si le contrat n'est pas EN_ATTENTE
+     * @throws IllegalArgumentException si une référence ou une date est invalide
+     */
+    public Contrat modifierDetails(
+            ClientId clientId, Immatriculation vehiculeId, LocalDate dateDebut, LocalDate dateFin) {
+        if (this.statutContrat != StatutContrat.EN_ATTENTE) {
+            throw new ContratNonModifiableException("Seul un contrat EN_ATTENTE peut être modifié");
+        }
+        if (clientId == null) {
+            throw new IllegalArgumentException("L'identifiant client est obligatoire");
+        }
+        if (vehiculeId == null) {
+            throw new IllegalArgumentException("L'identifiant véhicule est obligatoire");
+        }
+        validerPeriode(dateDebut, dateFin);
+        return new Contrat(this.id, clientId, vehiculeId, dateDebut, dateFin, this.statutContrat);
+    }
+
     // --- Getters ---
 
     public ContractId getId() {

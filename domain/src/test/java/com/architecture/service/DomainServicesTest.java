@@ -1,0 +1,425 @@
+package com.architecture.service;
+
+import com.architecture.exception.ChevauchementLocationException;
+import com.architecture.exception.ContratNonModifiableException;
+import com.architecture.exception.RessourceIntrouvableException;
+import com.architecture.exception.VehiculeAvecContratsActifsException;
+import com.architecture.exception.VehiculeEnLocationException;
+import com.architecture.exception.VehiculeEnPanneException;
+import com.architecture.model.Client;
+import com.architecture.model.ClientId;
+import com.architecture.model.ContractId;
+import com.architecture.model.Contrat;
+import com.architecture.model.Immatriculation;
+import com.architecture.model.NumPermis;
+import com.architecture.model.StatutContrat;
+import com.architecture.model.StatutVehicule;
+import com.architecture.model.Vehicule;
+import com.architecture.port.out.ClientPersistenceProvider;
+import com.architecture.port.out.ContratPersistenceProvider;
+import com.architecture.port.out.VehiculePersistenceProvider;
+import com.architecture.validation.ClientValidator;
+import com.architecture.validation.ContratValidator;
+import com.architecture.validation.VehiculeValidator;
+
+import org.junit.jupiter.api.Test;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+class DomainServicesTest {
+    private static final Clock CLOCK = Clock.fixed(
+            Instant.parse("2026-03-15T10:00:00Z"), ZoneOffset.UTC);
+
+    @Test
+    void clientCreateGeneratesIdAndChecksUniqueness() {
+        TestData data = new TestData();
+        Client input = data.client(ClientId.generate(), "Alice", "Martin", "AB123");
+
+        Client created = data.clientService().create(input);
+
+        assertNotEquals(input.getId(), created.getId());
+        assertEquals(created, data.clients.findById(created.getId()).orElseThrow());
+    }
+
+    @Test
+    void clientReadAndUpdateRejectMissingClient() {
+        TestData data = new TestData();
+        Client input = data.client(ClientId.generate(), "Alice", "Martin", "AB123");
+
+        assertThrows(RessourceIntrouvableException.class,
+                () -> data.clientService().read(input.getId()));
+        assertThrows(RessourceIntrouvableException.class,
+                () -> data.clientService().update(input));
+    }
+
+    @Test
+    void vehicleUpdatePreservesStatusAndDeleteRejectsActiveContracts() {
+        TestData data = new TestData();
+        Vehicule existing = data.vehicle(StatutVehicule.DISPONIBLE);
+        data.vehicles.save(existing);
+        Vehicule modified = data.vehicle(existing.getImmatriculation(), StatutVehicule.EN_PANNE, "Nouveau modèle");
+
+        Vehicule updated = data.vehicleService().update(modified);
+
+        assertEquals(StatutVehicule.DISPONIBLE, updated.getStatut());
+        assertEquals("Nouveau modèle", updated.getModele());
+
+        data.contracts.save(data.contract(
+                "contrat-actif", existing.getImmatriculation(), StatutContrat.EN_ATTENTE,
+                LocalDate.of(2026, 3, 20), LocalDate.of(2026, 3, 25)));
+        assertThrows(VehiculeAvecContratsActifsException.class,
+                () -> data.vehicleService().delete(existing.getImmatriculation()));
+    }
+
+    @Test
+    void vehicleDeleteRejectsVehicleCurrentlyOnRent() {
+        TestData data = new TestData();
+        Vehicule vehicle = data.vehicle(StatutVehicule.EN_LOCATION);
+        data.vehicles.save(vehicle);
+
+        assertThrows(VehiculeEnLocationException.class,
+                () -> data.vehicleService().delete(vehicle.getImmatriculation()));
+    }
+
+    @Test
+    void contractCreateGeneratesIdAndStartsPending() {
+        TestData data = new TestData();
+        Client client = data.client(ClientId.generate(), "Alice", "Martin", "AB123");
+        data.clients.save(client);
+        Vehicule vehicle = data.vehicle(StatutVehicule.DISPONIBLE);
+        data.vehicles.save(vehicle);
+        Contrat input = data.contract(
+                "input", vehicle.getImmatriculation(), StatutContrat.EN_COURS,
+                LocalDate.of(2026, 3, 20), LocalDate.of(2026, 3, 22), client.getId());
+
+        Contrat created = data.contractService().create(input);
+
+        assertNotEquals(input.getId(), created.getId());
+        assertEquals(StatutContrat.EN_ATTENTE, created.getStatutContrat());
+    }
+
+    @Test
+    void contractCreateRejectsMissingClientAndOverlappingVehiclePeriod() {
+        TestData data = new TestData();
+        Vehicule vehicle = data.vehicle(StatutVehicule.DISPONIBLE);
+        data.vehicles.save(vehicle);
+        Contrat missingClient = data.contract(
+                "missing-client", vehicle.getImmatriculation(), StatutContrat.EN_ATTENTE,
+                LocalDate.of(2026, 3, 20), LocalDate.of(2026, 3, 22), ClientId.generate());
+        assertThrows(RessourceIntrouvableException.class,
+                () -> data.contractService().create(missingClient));
+
+        Client client = data.client(ClientId.generate(), "Alice", "Martin", "AB123");
+        data.clients.save(client);
+        data.contracts.save(data.contract(
+                "existing", vehicle.getImmatriculation(), StatutContrat.EN_ATTENTE,
+                LocalDate.of(2026, 3, 21), LocalDate.of(2026, 3, 23), client.getId()));
+
+        assertThrows(ChevauchementLocationException.class,
+                () -> data.contractService().create(data.contract(
+                        "overlap", vehicle.getImmatriculation(), StatutContrat.EN_ATTENTE,
+                        LocalDate.of(2026, 3, 20), LocalDate.of(2026, 3, 22), client.getId())));
+    }
+
+    @Test
+    void contractCreateTreatsOverdueRentalAsOccupyingVehicleThroughToday() {
+        TestData data = new TestData();
+        Client client = data.client(ClientId.generate(), "Alice", "Martin", "AB123");
+        data.clients.save(client);
+        Vehicule vehicle = data.vehicle(StatutVehicule.DISPONIBLE);
+        data.vehicles.save(vehicle);
+        data.contracts.save(data.contract(
+                "late", vehicle.getImmatriculation(), StatutContrat.EN_RETARD,
+                LocalDate.of(2026, 3, 1), LocalDate.of(2026, 3, 14), client.getId()));
+
+        assertThrows(ChevauchementLocationException.class,
+                () -> data.contractService().create(data.contract(
+                        "today", vehicle.getImmatriculation(), StatutContrat.EN_ATTENTE,
+                        LocalDate.of(2026, 3, 15), LocalDate.of(2026, 3, 17), client.getId())));
+    }
+
+    @Test
+    void contractUpdateChangesDetailsButKeepsStatusAndRejectsBrokenVehicle() {
+        TestData data = new TestData();
+        Client initialClient = data.client(ClientId.generate(), "Alice", "Martin", "AB123");
+        Client replacementClient = data.client(ClientId.generate(), "Bob", "Durand", "CD456");
+        data.clients.save(initialClient);
+        data.clients.save(replacementClient);
+        Vehicule available = data.vehicle(StatutVehicule.DISPONIBLE);
+        data.vehicles.save(available);
+        Contrat existing = data.contract(
+                "existing", available.getImmatriculation(), StatutContrat.EN_ATTENTE,
+                LocalDate.of(2026, 3, 20), LocalDate.of(2026, 3, 22), initialClient.getId());
+        data.contracts.save(existing);
+
+        Contrat update = data.contract(
+                "existing", available.getImmatriculation(), StatutContrat.ANNULE,
+                LocalDate.of(2026, 3, 24), LocalDate.of(2026, 3, 26), replacementClient.getId());
+        Contrat updated = data.contractService().update(update);
+        assertEquals(replacementClient.getId(), updated.getClientId());
+        assertEquals(LocalDate.of(2026, 3, 24), updated.getDateDebut());
+        assertEquals(StatutContrat.EN_ATTENTE, updated.getStatutContrat());
+
+        Vehicule broken = data.vehicle(new Immatriculation("XY-987-ZT"), StatutVehicule.EN_PANNE, "Modèle");
+        data.vehicles.save(broken);
+        Contrat brokenVehicleUpdate = data.contract(
+                "existing", broken.getImmatriculation(), StatutContrat.EN_ATTENTE,
+                LocalDate.of(2026, 3, 24), LocalDate.of(2026, 3, 26), replacementClient.getId());
+        assertThrows(VehiculeEnPanneException.class,
+                () -> data.contractService().update(brokenVehicleUpdate));
+    }
+
+    @Test
+    void contractUpdateExcludesItselfFromOverlapSearchAndRejectsOtherOverlaps() {
+        TestData data = new TestData();
+        Client client = data.client(ClientId.generate(), "Alice", "Martin", "AB123");
+        data.clients.save(client);
+        Vehicule vehicle = data.vehicle(StatutVehicule.DISPONIBLE);
+        data.vehicles.save(vehicle);
+        Contrat existing = data.contract(
+                "existing", vehicle.getImmatriculation(), StatutContrat.EN_ATTENTE,
+                LocalDate.of(2026, 3, 20), LocalDate.of(2026, 3, 22), client.getId());
+        data.contracts.save(existing);
+
+        assertEquals(existing.getId(), data.contractService().update(existing).getId());
+
+        data.contracts.save(data.contract(
+                "other", vehicle.getImmatriculation(), StatutContrat.EN_ATTENTE,
+                LocalDate.of(2026, 3, 25), LocalDate.of(2026, 3, 28), client.getId()));
+        assertThrows(ChevauchementLocationException.class,
+                () -> data.contractService().update(data.contract(
+                        "existing", vehicle.getImmatriculation(), StatutContrat.EN_ATTENTE,
+                        LocalDate.of(2026, 3, 27), LocalDate.of(2026, 3, 29), client.getId())));
+    }
+
+    @Test
+    void contractStartAndFinishUpdateVehicleAndContractTogether() {
+        TestData data = new TestData();
+        Client client = data.client(ClientId.generate(), "Alice", "Martin", "AB123");
+        data.clients.save(client);
+        Vehicule vehicle = data.vehicle(StatutVehicule.DISPONIBLE);
+        data.vehicles.save(vehicle);
+        Contrat contract = data.contract(
+                "contract", vehicle.getImmatriculation(), StatutContrat.EN_ATTENTE,
+                LocalDate.of(2026, 3, 20), LocalDate.of(2026, 3, 22), client.getId());
+        data.contracts.save(contract);
+
+        Contrat started = data.contractService().start(contract.getId());
+        assertEquals(StatutContrat.EN_COURS, started.getStatutContrat());
+        assertEquals(StatutVehicule.EN_LOCATION,
+                data.vehicles.findByImmatriculation(vehicle.getImmatriculation()).orElseThrow().getStatut());
+
+        Contrat finished = data.contractService().finish(contract.getId());
+        assertEquals(StatutContrat.TERMINE, finished.getStatutContrat());
+        assertEquals(StatutVehicule.DISPONIBLE,
+                data.vehicles.findByImmatriculation(vehicle.getImmatriculation()).orElseThrow().getStatut());
+    }
+
+    @Test
+    void contractDeleteRejectsRunningContractAndAllowsPendingOne() {
+        TestData data = new TestData();
+        Contrat running = data.contract(
+                "running", new Immatriculation("AB-123-CD"), StatutContrat.EN_COURS,
+                LocalDate.of(2026, 3, 1), LocalDate.of(2026, 3, 2));
+        data.contracts.save(running);
+        assertThrows(ContratNonModifiableException.class,
+                () -> data.contractService().delete(running.getId()));
+
+        Contrat pending = data.contract(
+                "pending", new Immatriculation("XY-987-ZT"), StatutContrat.EN_ATTENTE,
+                LocalDate.of(2026, 3, 1), LocalDate.of(2026, 3, 2));
+        data.contracts.save(pending);
+        data.contractService().delete(pending.getId());
+        assertEquals(Optional.empty(), data.contracts.findById(pending.getId()));
+    }
+
+    @Test
+    void marksOnlyExpiredRunningContractsLateUsingInjectedClock() {
+        TestData data = new TestData();
+        Contrat expired = data.contract(
+                "expired", new Immatriculation("AB-123-CD"), StatutContrat.EN_COURS,
+                LocalDate.of(2026, 3, 1), LocalDate.of(2026, 3, 14));
+        Contrat endingToday = data.contract(
+                "today", new Immatriculation("XY-987-ZT"), StatutContrat.EN_COURS,
+                LocalDate.of(2026, 3, 1), LocalDate.of(2026, 3, 15));
+        data.contracts.save(expired);
+        data.contracts.save(endingToday);
+
+        List<Contrat> updated = data.contractService().markLateContracts();
+
+        assertEquals(List.of(expired), updated);
+        assertEquals(StatutContrat.EN_RETARD, expired.getStatutContrat());
+        assertEquals(StatutContrat.EN_COURS, endingToday.getStatutContrat());
+    }
+
+    @Test
+    void explicitlyDefersBreakdownAndUnreturnedVehicleUseCases() {
+        TestData data = new TestData();
+        assertThrows(UnsupportedOperationException.class,
+                () -> data.vehicleService().declareDamaged(new Immatriculation("AB-123-CD")));
+        assertThrows(UnsupportedOperationException.class,
+                () -> data.contractService().cancelContractsWithUnreturnedVehicle());
+    }
+
+    private static final class TestData {
+        private final InMemoryClientProvider clients = new InMemoryClientProvider();
+        private final InMemoryVehicleProvider vehicles = new InMemoryVehicleProvider();
+        private final InMemoryContractProvider contracts = new InMemoryContractProvider();
+
+        private ClientService clientService() {
+            return new ClientService(clients, new ClientValidator());
+        }
+
+        private VehiculeService vehicleService() {
+            return new VehiculeService(vehicles, contracts, new VehiculeValidator());
+        }
+
+        private ContractService contractService() {
+            return new ContractService(
+                    contracts, clients, vehicles, new ContratValidator(new VehiculeValidator()), CLOCK);
+        }
+
+        private Client client(ClientId id, String prenom, String nom, String permis) {
+            return new Client(id, prenom, nom, LocalDate.of(1990, 1, 1),
+                    new NumPermis(permis), "1 rue de Paris");
+        }
+
+        private Vehicule vehicle(StatutVehicule statut) {
+            return vehicle(new Immatriculation("AB-123-CD"), statut, "Modèle");
+        }
+
+        private Vehicule vehicle(Immatriculation immatriculation, StatutVehicule statut, String modele) {
+            return new Vehicule(immatriculation, "Marque", modele, "Essence", "Noir",
+                    LocalDate.of(2020, 1, 1), statut);
+        }
+
+        private Contrat contract(
+                String key, Immatriculation immatriculation, StatutContrat statut,
+                LocalDate debut, LocalDate fin) {
+            return contract(key, immatriculation, statut, debut, fin, ClientId.generate());
+        }
+
+        private Contrat contract(
+                String key, Immatriculation immatriculation, StatutContrat statut,
+                LocalDate debut, LocalDate fin, ClientId clientId) {
+            return new Contrat(ContractId.fromString(UUID.nameUUIDFromBytes(
+                    key.getBytes(StandardCharsets.UTF_8)).toString()),
+                    clientId, immatriculation, debut, fin, statut);
+        }
+
+        private final class InMemoryClientProvider implements ClientPersistenceProvider {
+            private final Map<ClientId, Client> values = new HashMap<>();
+
+            @Override
+            public Client save(Client client) {
+                values.put(client.getId(), client);
+                return client;
+            }
+
+            @Override
+            public Optional<Client> findById(ClientId id) {
+                return Optional.ofNullable(values.get(id));
+            }
+
+            @Override
+            public List<Client> findAll() {
+                return new ArrayList<>(values.values());
+            }
+
+            @Override
+            public Optional<Client> findByIdentity(String nom, String prenom, LocalDate dateNaissance) {
+                return values.values().stream()
+                        .filter(client -> client.getNom().equalsIgnoreCase(nom))
+                        .filter(client -> client.getPrenom().equalsIgnoreCase(prenom))
+                        .filter(client -> client.getDateNaissance().equals(dateNaissance))
+                        .findFirst();
+            }
+
+            @Override
+            public Optional<Client> findByNumPermis(NumPermis numPermis) {
+                return values.values().stream()
+                        .filter(client -> client.getNumPermis().equals(numPermis))
+                        .findFirst();
+            }
+
+            @Override
+            public void deleteById(ClientId id) {
+                values.remove(id);
+            }
+        }
+
+        private final class InMemoryVehicleProvider implements VehiculePersistenceProvider {
+            private final Map<Immatriculation, Vehicule> values = new HashMap<>();
+
+            @Override
+            public Vehicule save(Vehicule vehicule) {
+                values.put(vehicule.getImmatriculation(), vehicule);
+                return vehicule;
+            }
+
+            @Override
+            public Optional<Vehicule> findByImmatriculation(Immatriculation immatriculation) {
+                return Optional.ofNullable(values.get(immatriculation));
+            }
+
+            @Override
+            public List<Vehicule> findAll() {
+                return new ArrayList<>(values.values());
+            }
+
+            @Override
+            public void deleteByImmatriculation(Immatriculation immatriculation) {
+                values.remove(immatriculation);
+            }
+        }
+
+        private final class InMemoryContractProvider implements ContratPersistenceProvider {
+            private final Map<ContractId, Contrat> values = new HashMap<>();
+
+            @Override
+            public Contrat save(Contrat contrat) {
+                values.put(contrat.getId(), contrat);
+                return contrat;
+            }
+
+            @Override
+            public Optional<Contrat> findById(ContractId id) {
+                return Optional.ofNullable(values.get(id));
+            }
+
+            @Override
+            public List<Contrat> findAll() {
+                return new ArrayList<>(values.values());
+            }
+
+            @Override
+            public List<Contrat> findOverlappingByVehiculeAndPeriod(
+                    Immatriculation immatriculation, LocalDate dateDebut, LocalDate dateFin) {
+                return values.values().stream()
+                        .filter(contrat -> contrat.getVehiculeId().equals(immatriculation))
+                        .filter(contrat -> !contrat.getDateDebut().isAfter(dateFin))
+                        .filter(contrat -> !contrat.getDateFin().isBefore(dateDebut))
+                        .toList();
+            }
+
+            @Override
+            public void deleteById(ContractId id) {
+                values.remove(id);
+            }
+        }
+    }
+}

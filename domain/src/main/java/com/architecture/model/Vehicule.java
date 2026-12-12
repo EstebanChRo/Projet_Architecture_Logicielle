@@ -65,6 +65,18 @@ public class Vehicule {
         this.statut = StatutVehicule.DISPONIBLE;
     }
 
+    /**
+     * Modifie les caractéristiques sans altérer l'immatriculation ni le statut métier.
+     */
+    public void modifierCaracteristiques(
+            String marque, String modele, String motorisation, String couleur, LocalDate dateAcquisition) {
+        setMarque(marque);
+        setModele(modele);
+        setMotorisation(motorisation);
+        setCouleur(couleur);
+        setdateAcquisition(dateAcquisition);
+    }
+
     // --- Getters & Setters d'attributs ---
 
     public Immatriculation getImmatriculation() {

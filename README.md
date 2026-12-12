@@ -67,15 +67,15 @@
 * [X] Décision : `VehiculeUseCase.declareDamaged` passe le véhicule EN_PANNE puis publie un VehiculeEnPanneEvent via le port out VehiculeStatutEventPublisher (voir DOM-04, DOM-07).
 
 [DOM-06] Services du domaine (implémentations des ports in)
-* [ ] Implémenter ClientService, ContractService, VehiculeService en orchestrant validators, règles métier, ports out et publication d'événements.
-* [ ] Les services sont des classes Java pures : aucune annotation Spring (@Service, @Component, @Autowired), injection par constructeur uniquement. Leur instanciation est faite dans le module application (voir APP-01).
+* [X] Implémenter ClientService, ContractService, VehiculeService en orchestrant validators, règles métier et ports out (les comportements différés sont listés ci-dessous).
+* [X] Les services sont des classes Java pures : aucune annotation Spring (@Service, @Component, @Autowired), injection par constructeur uniquement. Leur instanciation est faite dans le module application (voir APP-01).
 Cas "Véhicule en panne" :
 * [ ] `VehiculeService.declareDamaged` : passer le véhicule EN_PANNE et publier un VehiculeEnPanneEvent via VehiculeStatutEventPublisher.
 * [ ] Lorsqu'un véhicule passe EN_PANNE, annuler automatiquement les contrats associés EN_ATTENTE (et prévoir le traitement/alerte pour un contrat EN_COURS si pertinent).
 Cas "Suppression d'un contrat" :
-* [ ] `ContractService.delete` refuse un contrat EN_COURS (ContratNonModifiableException).
+* [X] `ContractService.delete` refuse un contrat EN_COURS (ContratNonModifiableException).
 Cas "Temps qui passe" :
-* [ ] Si la dateFin d'un contrat EN_COURS est dépassée sans restitution, passer le contrat EN_RETARD (`markLateContracts`).
+* [X] Si la dateFin d'un contrat EN_COURS est dépassée sans restitution, passer le contrat EN_RETARD (`markLateContracts`).
 * [ ] Si ce retard empêche le démarrage d'un contrat suivant (EN_ATTENTE) sur le même véhicule, passer ce contrat suivant ANNULE (`cancelContractsWithUnreturnedVehicle`).
 
 
