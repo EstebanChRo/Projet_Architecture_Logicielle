@@ -43,6 +43,7 @@
 * [X] Modéliser Vehicule (id ou immatriculation, marque, modèle, motorisation, couleur, immatriculation, dateAcquisition, statut : DISPONIBLE, EN_LOCATION, EN_PANNE).
 * [X] Modéliser Contrat (id, clientId / Client, vehiculeId / Vehicule, dateDebut, dateFin, statut : EN_ATTENTE, EN_COURS, TERMINE, EN_RETARD, ANNULE).
 * [X] Encapsuler les transitions d'état et invariants directement dans les modèles/services du domaine.
+* [X] Value Objects (records) pour les identifiants : ClientId et ContractId (UUID, générés par le domaine), Immatriculation (format SIV AB-123-CD, normalisée), NumPermis (normalisé en majuscules). Les entités et les ports in les utilisent à la place de String.
 
 [DOM-02] Règles métier & Validators
 * [x] Unicité d'un client par (nom, prénom, dateNaissance).
@@ -59,9 +60,10 @@
 * [ ] L'événement est un POJO/record Java pur (il n'étend pas ApplicationEvent) : le domain reste sans dépendance Spring et le bus Spring le transporte quand même.
 
 [DOM-05] Ports in (Use Cases)
-* [ ] ClientUseCase (créer, consulter, mettre à jour, supprimer un client).
-* [ ] ContractUseCase (créer/réserver, démarrer/activer, clôturer/terminer, annuler, traiter les retards/impacts temporels).
-* [ ] VehiculeUseCase (ajouter, consulter, mettre à jour, supprimer, déclarer en panne / remettre disponible).
+* [X] ClientUseCase (créer, consulter, mettre à jour, supprimer un client) : `create`, `read`, `readAll`, `update`, `delete`.
+* [X] ContractUseCase (créer/réserver, démarrer/activer, clôturer/terminer, annuler, traiter les retards/impacts temporels) : CRUD + `start`, `finish`, `cancel`, `markLateContracts` (passage EN_RETARD), `cancelContractsWithUnreturnedVehicle` (annulation des contrats EN_ATTENTE bloqués par un retard).
+* [X] VehiculeUseCase (ajouter, consulter, mettre à jour, supprimer, déclarer en panne / remettre disponible) : CRUD + `declareDamaged`, `declareRepaired`.
+* [ ] À trancher : annulation des contrats EN_ATTENTE d'un véhicule déclaré en panne (méthode dédiée ou traitement interne à `declareDamaged`) ; `delete` d'un contrat autorisé ou réservé aux contrats annulés.
 
 [DOM-06] Services du domaine (implémentations des ports in)
 * [ ] Implémenter ClientService, ContractService, VehiculeService en orchestrant validators, règles métier, ports out et publication d'événements.
