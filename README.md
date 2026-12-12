@@ -1,25 +1,58 @@
 # Projet_Architecture_Logicielle
+
+## architecture hexagonale :
+**Un Module domain**
+* Un service pour chacun (client, contrat, véhicule) (**implements des interfaces in**)
+* Validators
+* Exceptions métiers
+* Définition de l'event panne véhicule
+* Model domains réutilisé dans les autres modules
+* Les interfaces des ports in et out
+    * (in) : 3 Ports in (ClientUseCase, ContractUseCase, VehiculeUseCase)
+    * (out) : 3 port out BBD (ClientPersistenceProvider, ContratPersistenceProvidern VehiculePersistenceProvider)
+    * (out) : 1 port out (VehiculeStatutEventPublisher)
+
+**Adapter REST API (in) :**
+* ends points basiques (client, véhicule, contrat) delete, create, update, etc -> 3 controller (appelle les UseCase de domaine)
+* DTO et Mappers
+
+**Adapter BDD MongoBD (out) :**
+* Implements les 3 interfaces out de domain
+* Les 3 repositories
+* Entities et Mappers
+
+**Adapter listeners (in) :**
+* EventListeners Cas où un véhicule est en panne véhicule (appelle les UseCase de domaine)
+
+**Adapter Writer (out) :**
+* implémenté l'interface VehiculeStatutEventPublisher
+* EventPublisher
+
+**Adapters scheduler (in) :**
+* clock toutes les X minites et appelle UseCase
+
+**application**
+* Configuration des beans (services du domaine, ports out, clock)
+* Classe main (scan des adapters, activation du scheduler)
+
+
 ## Todo Cahier des Charges par Module
 ### Module domain (Cœur métier — 0 dépendance technique)
-[DOM-01] Modèles du domaine & Value Objects
-* [ ] Modéliser Client (id technique optionnel, nom, prénom, dateNaissance, numPermis, adresse).
-* [ ] Modéliser Vehicule (id ou immatriculation, marque, modèle, motorisation, couleur, immatriculation, dateAcquisition, statut : DISPONIBLE, EN_LOCATION, EN_PANNE).
-* [ ] Modéliser Contrat (id, clientId / Client, vehiculeId / Vehicule, dateDebut, dateFin, statut : EN_ATTENTE, EN_COURS, TERMINE, EN_RETARD, ANNULE).
-* [ ] Encapsuler les transitions d'état et invariants directement dans les modèles/services du domaine.
+[DOM-01] Modèles du domaine
+* [X] Modéliser Client (id technique optionnel, nom, prénom, dateNaissance, numPermis, adresse).
+* [X] Modéliser Vehicule (id ou immatriculation, marque, modèle, motorisation, couleur, immatriculation, dateAcquisition, statut : DISPONIBLE, EN_LOCATION, EN_PANNE).
+* [X] Modéliser Contrat (id, clientId / Client, vehiculeId / Vehicule, dateDebut, dateFin, statut : EN_ATTENTE, EN_COURS, TERMINE, EN_RETARD, ANNULE).
+* [X] Encapsuler les transitions d'état et invariants directement dans les modèles/services du domaine.
 
 [DOM-02] Règles métier & Validators
-* [ ] Unicité d'un client par (nom, prénom, dateNaissance).
-* [ ] Unicité du numPermis entre deux clients distincts.
-* [ ] Unicité d'un véhicule par immatriculation.
-* [ ] Autoriser un client à louer plusieurs véhicules sur une même période, mais interdire qu'un véhicule soit loué par plusieurs clients sur une période qui se chevauche.
-* [ ] Interdire la location/réservation d'un véhicule EN_PANNE.
-Cas "Véhicule en panne" : Lorsqu'un véhicule passe EN_PANNE, annuler automatiquement les contrats associés EN_ATTENTE (et prévoir le traitement/alerte pour un contrat EN_COURS si pertinent).
-Cas "Temps qui passe" :
-* [ ] Si la dateFin d'un contrat EN_COURS est dépassée sans restitution, passer le contrat EN_RETARD.
-* [ ] Si ce retard empêche le démarrage d'un contrat suivant (EN_ATTENTE) sur le même véhicule, passer ce contrat suivant ANNULE.
+* [x] Unicité d'un client par (nom, prénom, dateNaissance).
+* [x] Unicité du numPermis entre deux clients distincts.
+* [x] Unicité d'un véhicule par immatriculation.
+* [x] Autoriser un client à louer plusieurs véhicules sur une même période, mais interdire qu'un véhicule soit loué par plusieurs clients sur une période qui se chevauche.
+* [x] Interdire la location/réservation d'un véhicule EN_PANNE.
 
 [DOM-03] Exceptions métier
-* [ ] Créer des exceptions explicites (ClientDejaExistantException, PermisDejaUtiliseException, VehiculeDejaExistantException, VehiculeEnPanneException, ChevauchementLocationException, ContratNonModifiableException, RessourceIntrouvableException, etc.).
+* [X] Créer des exceptions explicites non vérifiées sous une classe de base commune (ClientDejaExistantException, PermisDejaUtiliseException, VehiculeDejaExistantException, VehiculeEnPanneException, ChevauchementLocationException, ContratNonModifiableException, RessourceIntrouvableException, ainsi que les erreurs de transition de véhicule).
 
 [DOM-04] Événement métier
 * [ ] Définir l'événement VehiculeEnPanneEvent (identifiant/immatriculation du véhicule, horodatage, contexte utile).
@@ -33,6 +66,12 @@ Cas "Temps qui passe" :
 [DOM-06] Services du domaine (implémentations des ports in)
 * [ ] Implémenter ClientService, ContractService, VehiculeService en orchestrant validators, règles métier, ports out et publication d'événements.
 * [ ] Les services sont des classes Java pures : aucune annotation Spring (@Service, @Component, @Autowired), injection par constructeur uniquement. Leur instanciation est faite dans le module application (voir APP-01).
+Cas "Véhicule en panne" :
+* [ ] Lorsqu'un véhicule passe EN_PANNE, annuler automatiquement les contrats associés EN_ATTENTE (et prévoir le traitement/alerte pour un contrat EN_COURS si pertinent).
+Cas "Temps qui passe" :
+* [ ] Si la dateFin d'un contrat EN_COURS est dépassée sans restitution, passer le contrat EN_RETARD.
+* [ ] Si ce retard empêche le démarrage d'un contrat suivant (EN_ATTENTE) sur le même véhicule, passer ce contrat suivant ANNULE.
+
 
 [DOM-07] Ports out
 * [ ] Persistance : ClientPersistenceProvider, ContratPersistenceProvider, VehiculePersistenceProvider.
