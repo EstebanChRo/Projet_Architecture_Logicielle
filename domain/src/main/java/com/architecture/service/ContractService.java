@@ -105,8 +105,10 @@ public class ContractService implements ContractUseCase {
     @Override
     public void delete(ContractId id) {
         Contrat contrat = trouverContrat(id);
-        if (contrat.getStatutContrat() == StatutContrat.EN_COURS) {
-            throw new ContratNonModifiableException("Un contrat EN_COURS ne peut pas être supprimé");
+        if (contrat.getStatutContrat() == StatutContrat.EN_COURS
+                || contrat.getStatutContrat() == StatutContrat.EN_RETARD) {
+            throw new ContratNonModifiableException(
+                    "Un contrat EN_COURS ou EN_RETARD ne peut pas être supprimé");
         }
         contratPersistenceProvider.deleteById(id);
     }
@@ -136,16 +138,10 @@ public class ContractService implements ContractUseCase {
         Contrat contrat = trouverContrat(id);
         Vehicule vehicule = trouverVehicule(contrat.getVehiculeId());
 
-        if (contrat.getStatutContrat() != StatutContrat.EN_COURS
-                && contrat.getStatutContrat() != StatutContrat.EN_RETARD) {
-            contrat.terminer();
-        }
-        if (vehicule.getStatut() != StatutVehicule.EN_LOCATION) {
+        contrat.terminer();
+        if (vehicule.getStatut() == StatutVehicule.EN_LOCATION) {
             vehicule.terminerLocation();
         }
-
-        contrat.terminer();
-        vehicule.terminerLocation();
         Contrat contratEnregistre = contratPersistenceProvider.save(contrat);
         vehiculePersistenceProvider.save(vehicule);
         return contratEnregistre;

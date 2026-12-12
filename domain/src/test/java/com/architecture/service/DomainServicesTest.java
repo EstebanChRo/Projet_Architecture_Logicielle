@@ -1,6 +1,7 @@
 package com.architecture.service;
 
 import com.architecture.event.VehiculeEnPanneEvent;
+import com.architecture.exception.ClientAvecContratsActifsException;
 import com.architecture.exception.ChevauchementLocationException;
 import com.architecture.exception.ContratNonModifiableException;
 import com.architecture.exception.RessourceIntrouvableException;
@@ -66,6 +67,23 @@ class DomainServicesTest {
                 () -> data.clientService().read(input.getId()));
         assertThrows(RessourceIntrouvableException.class,
                 () -> data.clientService().update(input));
+    }
+
+    @Test
+    void clientDeleteRejectsClientsWithActiveContracts() {
+        for (StatutContrat statut : List.of(
+                StatutContrat.EN_ATTENTE, StatutContrat.EN_COURS, StatutContrat.EN_RETARD)) {
+            TestData data = new TestData();
+            Client client = data.client(ClientId.generate(), "Alice", "Martin", "AB123");
+            data.clients.save(client);
+            data.contracts.save(data.contract(
+                    "client-active-" + statut, new Immatriculation("AB-123-CD"), statut,
+                    LocalDate.of(2026, 3, 1), LocalDate.of(2026, 3, 20), client.getId()));
+
+            assertThrows(ClientAvecContratsActifsException.class,
+                    () -> data.clientService().delete(client.getId()));
+            assertEquals(client, data.clients.findById(client.getId()).orElseThrow());
+        }
     }
 
     @Test
@@ -139,6 +157,22 @@ class DomainServicesTest {
 
         assertEquals(saveCalls, data.vehicles.saveCalls);
         assertEquals(List.of(), data.eventPublisher.events);
+    }
+
+    @Test
+    void repairingVehicleWithRunningOrLateContractKeepsItOnRent() {
+        for (StatutContrat statut : List.of(StatutContrat.EN_COURS, StatutContrat.EN_RETARD)) {
+            TestData data = new TestData();
+            Vehicule vehicle = data.vehicle(StatutVehicule.EN_PANNE);
+            data.vehicles.save(vehicle);
+            data.contracts.save(data.contract(
+                    "repair-active-" + statut, vehicle.getImmatriculation(), statut,
+                    LocalDate.of(2026, 3, 1), LocalDate.of(2026, 3, 20)));
+
+            Vehicule repaired = data.vehicleService().declareRepaired(vehicle.getImmatriculation());
+
+            assertEquals(StatutVehicule.EN_LOCATION, repaired.getStatut());
+        }
     }
 
     @Test
@@ -276,6 +310,24 @@ class DomainServicesTest {
     }
 
     @Test
+    void contractFinishAllowsBrokenVehicleAndLeavesItBroken() {
+        for (StatutContrat statut : List.of(StatutContrat.EN_COURS, StatutContrat.EN_RETARD)) {
+            TestData data = new TestData();
+            Vehicule vehicle = data.vehicle(StatutVehicule.EN_PANNE);
+            data.vehicles.save(vehicle);
+            Contrat contract = data.contract(
+                    "broken-finish-" + statut, vehicle.getImmatriculation(), statut,
+                    LocalDate.of(2026, 3, 1), LocalDate.of(2026, 3, 20));
+            data.contracts.save(contract);
+
+            Contrat finished = data.contractService().finish(contract.getId());
+
+            assertEquals(StatutContrat.TERMINE, finished.getStatutContrat());
+            assertEquals(StatutVehicule.EN_PANNE, vehicle.getStatut());
+        }
+    }
+
+    @Test
     void contractDeleteRejectsRunningContractAndAllowsPendingOne() {
         TestData data = new TestData();
         Contrat running = data.contract(
@@ -284,6 +336,13 @@ class DomainServicesTest {
         data.contracts.save(running);
         assertThrows(ContratNonModifiableException.class,
                 () -> data.contractService().delete(running.getId()));
+
+        Contrat overdue = data.contract(
+                "overdue", new Immatriculation("CD-456-EF"), StatutContrat.EN_RETARD,
+                LocalDate.of(2026, 3, 1), LocalDate.of(2026, 3, 2));
+        data.contracts.save(overdue);
+        assertThrows(ContratNonModifiableException.class,
+                () -> data.contractService().delete(overdue.getId()));
 
         Contrat pending = data.contract(
                 "pending", new Immatriculation("XY-987-ZT"), StatutContrat.EN_ATTENTE,
@@ -350,7 +409,7 @@ class DomainServicesTest {
         private final InMemoryEventPublisher eventPublisher = new InMemoryEventPublisher();
 
         private ClientService clientService() {
-            return new ClientService(clients, new ClientValidator());
+            return new ClientService(clients, contracts, new ClientValidator());
         }
 
         private VehiculeService vehicleService() {

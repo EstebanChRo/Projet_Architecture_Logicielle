@@ -127,7 +127,14 @@ public class VehiculeService implements VehiculeUseCase {
     @Override
     public Vehicule declareRepaired(Immatriculation immatriculation) {
         Vehicule vehicule = read(immatriculation);
+        boolean contratEnCours = contratPersistenceProvider.findAll().stream()
+                .filter(contrat -> contrat.getVehiculeId().equals(immatriculation))
+                .anyMatch(contrat -> contrat.getStatutContrat() == StatutContrat.EN_COURS
+                        || contrat.getStatutContrat() == StatutContrat.EN_RETARD);
         vehicule.remettreDisponible();
+        if (contratEnCours) {
+            vehicule.demarrerLocation();
+        }
         return persistenceProvider.save(vehicule);
     }
 }
