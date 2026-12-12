@@ -80,8 +80,8 @@ Cas "Temps qui passe" :
 
 
 [DOM-07] Ports out
-* [ ] Persistance : ClientPersistenceProvider, ContratPersistenceProvider, VehiculePersistenceProvider.
-* [ ] Événements : VehiculeStatutEventPublisher (publie VehiculeEnPanneEvent, appelé par `VehiculeService.declareDamaged`).
+* [X] Persistance : ClientPersistenceProvider, ContratPersistenceProvider, VehiculePersistenceProvider.
+* [X] Événements : port VehiculeStatutEventPublisher pour publier VehiculeEnPanneEvent, appelé par `VehiculeService.declareDamaged`.
 ---
 ### Module application (Composition root — assemblage Spring Boot)
 
