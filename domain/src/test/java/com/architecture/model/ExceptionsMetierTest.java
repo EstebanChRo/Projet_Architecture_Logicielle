@@ -34,12 +34,12 @@ class ExceptionsMetierTest {
     }
 
     private Contrat contrat(StatutContrat statut) {
-        return new Contrat("contrat-1", "client-1", "AB-123-CD",
+        return new Contrat(ContractId.generate(), ClientId.generate(), new Immatriculation("AB-123-CD"),
                 LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 2), statut);
     }
 
     private Vehicule vehicule(StatutVehicule statut) {
-        return new Vehicule("AB-123-CD", "Marque", "Modele", "Essence", "Noir",
+        return new Vehicule(new Immatriculation("AB-123-CD"), "Marque", "Modele", "Essence", "Noir",
                 LocalDate.of(2020, 1, 1), statut);
     }
 }
