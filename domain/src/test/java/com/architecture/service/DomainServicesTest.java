@@ -60,6 +60,15 @@ class DomainServicesTest {
     }
 
     @Test
+    void vehicleCreateRejectsVehicleAlreadyOnRent() {
+        TestData data = new TestData();
+        Vehicule vehicle = data.vehicle(StatutVehicule.EN_LOCATION);
+
+        assertThrows(VehiculeEnLocationException.class, () -> data.vehicleService().create(vehicle));
+        assertEquals(List.of(), data.vehicles.findAll());
+    }
+
+    @Test
     void clientReadAndUpdateRejectMissingClient() {
         TestData data = new TestData();
         Client input = data.client(ClientId.generate(), "Alice", "Martin", "AB123");
@@ -238,6 +247,35 @@ class DomainServicesTest {
     }
 
     @Test
+    void contractCreateAndUpdateRejectStartDatesBeforeInjectedClockDate() {
+        TestData data = new TestData();
+        Client client = data.client(ClientId.generate(), "Alice", "Martin", "AB123");
+        data.clients.save(client);
+        Vehicule vehicle = data.vehicle(StatutVehicule.DISPONIBLE);
+        data.vehicles.save(vehicle);
+        int saveCalls = data.contracts.saveCalls;
+
+        Contrat datePasse = data.contract(
+                "past-create", vehicle.getImmatriculation(), StatutContrat.EN_ATTENTE,
+                LocalDate.of(2026, 3, 14), LocalDate.of(2026, 3, 16), client.getId());
+        assertThrows(IllegalArgumentException.class, () -> data.contractService().create(datePasse));
+        assertEquals(saveCalls, data.contracts.saveCalls);
+
+        Contrat existing = data.contract(
+                "past-update", vehicle.getImmatriculation(), StatutContrat.EN_ATTENTE,
+                LocalDate.of(2026, 3, 20), LocalDate.of(2026, 3, 22), client.getId());
+        data.contracts.save(existing);
+        saveCalls = data.contracts.saveCalls;
+        Contrat update = data.contract(
+                "past-update", vehicle.getImmatriculation(), StatutContrat.EN_ATTENTE,
+                LocalDate.of(2026, 3, 14), LocalDate.of(2026, 3, 22), client.getId());
+
+        assertThrows(IllegalArgumentException.class, () -> data.contractService().update(update));
+        assertEquals(LocalDate.of(2026, 3, 20), existing.getDateDebut());
+        assertEquals(saveCalls, data.contracts.saveCalls);
+    }
+
+    @Test
     void contractCreateRejectsMissingClientAndOverlappingVehiclePeriod() {
         TestData data = new TestData();
         Vehicule vehicle = data.vehicle(StatutVehicule.DISPONIBLE);
@@ -340,7 +378,7 @@ class DomainServicesTest {
         data.vehicles.save(vehicle);
         Contrat contract = data.contract(
                 "contract", vehicle.getImmatriculation(), StatutContrat.EN_ATTENTE,
-                LocalDate.of(2026, 3, 20), LocalDate.of(2026, 3, 22), client.getId());
+                LocalDate.of(2026, 3, 15), LocalDate.of(2026, 3, 22), client.getId());
         data.contracts.save(contract);
 
         Contrat started = data.contractService().start(contract.getId());
@@ -361,7 +399,7 @@ class DomainServicesTest {
         data.vehicles.save(broken);
         Contrat pending = data.contract(
                 "start-broken", broken.getImmatriculation(), StatutContrat.EN_ATTENTE,
-                LocalDate.of(2026, 3, 20), LocalDate.of(2026, 3, 22));
+                LocalDate.of(2026, 3, 15), LocalDate.of(2026, 3, 22));
         data.contracts.save(pending);
         int contractSaveCalls = data.contracts.saveCalls;
         int vehicleSaveCalls = data.vehicles.saveCalls;
@@ -390,6 +428,31 @@ class DomainServicesTest {
         assertEquals(StatutVehicule.EN_LOCATION, onRent.getStatut());
         assertEquals(contractSaveCalls, data.contracts.saveCalls);
         assertEquals(vehicleSaveCalls, data.vehicles.saveCalls);
+    }
+
+    @Test
+    void contractStartRejectsDatesOutsideContractPeriodWithoutMutationOrSaving() {
+        for (LocalDate[] periode : List.of(
+                new LocalDate[] { LocalDate.of(2026, 3, 16), LocalDate.of(2026, 3, 22) },
+                new LocalDate[] { LocalDate.of(2026, 3, 1), LocalDate.of(2026, 3, 14) })) {
+            TestData data = new TestData();
+            Vehicule vehicle = data.vehicle(StatutVehicule.DISPONIBLE);
+            data.vehicles.save(vehicle);
+            Contrat pending = data.contract(
+                    "out-of-period-" + periode[0], vehicle.getImmatriculation(), StatutContrat.EN_ATTENTE,
+                    periode[0], periode[1]);
+            data.contracts.save(pending);
+            int contractSaveCalls = data.contracts.saveCalls;
+            int vehicleSaveCalls = data.vehicles.saveCalls;
+
+            assertThrows(ContratNonModifiableException.class,
+                    () -> data.contractService().start(pending.getId()));
+
+            assertEquals(StatutContrat.EN_ATTENTE, pending.getStatutContrat());
+            assertEquals(StatutVehicule.DISPONIBLE, vehicle.getStatut());
+            assertEquals(contractSaveCalls, data.contracts.saveCalls);
+            assertEquals(vehicleSaveCalls, data.vehicles.saveCalls);
+        }
     }
 
     @Test

@@ -53,6 +53,10 @@ public class VehiculeService implements VehiculeUseCase {
     @Override
     public Vehicule create(Vehicule vehicule) {
         Objects.requireNonNull(vehicule, "Le véhicule à créer est obligatoire");
+        if (vehicule.getStatut() == StatutVehicule.EN_LOCATION) {
+            throw new VehiculeEnLocationException(
+                    "Impossible de créer un véhicule actuellement en location");
+        }
         validerDateAcquisition(vehicule.getdateAcquisition());
         validator.validerUniciteImmatriculation(
                 vehicule, persistenceProvider.findByImmatriculation(vehicule.getImmatriculation()));

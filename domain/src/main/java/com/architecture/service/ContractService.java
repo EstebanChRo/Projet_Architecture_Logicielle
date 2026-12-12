@@ -56,6 +56,8 @@ public class ContractService implements ContractUseCase {
     @Override
     public Contrat create(Contrat contrat) {
         Objects.requireNonNull(contrat, "Le contrat à créer est obligatoire");
+        LocalDate aujourdhui = dateActuelle();
+        validerDateDebut(contrat.getDateDebut(), aujourdhui);
         trouverClient(contrat.getClientId());
         Vehicule vehicule = trouverVehicule(contrat.getVehiculeId());
         Contrat nouveauContrat = new Contrat(
@@ -65,7 +67,6 @@ public class ContractService implements ContractUseCase {
                 contrat.getDateDebut(),
                 contrat.getDateFin(),
                 StatutContrat.EN_ATTENTE);
-        LocalDate aujourdhui = dateActuelle();
         validator.validerCreation(nouveauContrat, vehicule, Optional.empty(), aujourdhui);
         validerAbsenceChevauchement(nouveauContrat, aujourdhui);
         return contratPersistenceProvider.save(nouveauContrat);
@@ -89,6 +90,8 @@ public class ContractService implements ContractUseCase {
             throw new ContratNonModifiableException("Seul un contrat EN_ATTENTE peut être modifié");
         }
 
+        LocalDate aujourdhui = dateActuelle();
+        validerDateDebut(contrat.getDateDebut(), aujourdhui);
         trouverClient(contrat.getClientId());
         Vehicule vehicule = trouverVehicule(contrat.getVehiculeId());
         Contrat contratModifie = existant.modifierDetails(
@@ -96,7 +99,6 @@ public class ContractService implements ContractUseCase {
                 contrat.getVehiculeId(),
                 contrat.getDateDebut(),
                 contrat.getDateFin());
-        LocalDate aujourdhui = dateActuelle();
         validator.validerCreation(contratModifie, vehicule, Optional.empty(), aujourdhui);
         validerAbsenceChevauchement(contratModifie, aujourdhui);
         return contratPersistenceProvider.save(contratModifie);
@@ -120,6 +122,15 @@ public class ContractService implements ContractUseCase {
 
         if (contrat.getStatutContrat() != StatutContrat.EN_ATTENTE) {
             throw new ContratNonModifiableException("Seul un contrat EN_ATTENTE peut être démarré");
+        }
+        LocalDate aujourdhui = dateActuelle();
+        if (aujourdhui.isBefore(contrat.getDateDebut())) {
+            throw new ContratNonModifiableException(
+                    "Un contrat ne peut pas démarrer avant sa date de début");
+        }
+        if (aujourdhui.isAfter(contrat.getDateFin())) {
+            throw new ContratNonModifiableException(
+                    "Un contrat ne peut pas démarrer après sa date de fin");
         }
         if (vehicule.getStatut() == StatutVehicule.EN_PANNE) {
             throw new VehiculeEnPanneException("Impossible de louer un véhicule en panne");
@@ -225,5 +236,12 @@ public class ContractService implements ContractUseCase {
 
     private LocalDate dateActuelle() {
         return LocalDate.now(clock);
+    }
+
+    private void validerDateDebut(LocalDate dateDebut, LocalDate aujourdhui) {
+        if (dateDebut.isBefore(aujourdhui)) {
+            throw new IllegalArgumentException(
+                    "La date de début du contrat ne peut pas être antérieure à aujourd'hui");
+        }
     }
 }

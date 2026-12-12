@@ -21,6 +21,7 @@ public interface ContractUseCase {
      * @throws RessourceIntrouvableException  si le client ou le véhicule n'existe pas
      * @throws VehiculeEnPanneException       si le véhicule est en panne
      * @throws ChevauchementLocationException si le véhicule est déjà loué sur la période
+     * @throws IllegalArgumentException       si la date de début est antérieure à aujourd'hui
      */
     Contrat create(Contrat contrat);
 
@@ -37,6 +38,7 @@ public interface ContractUseCase {
      * @throws RessourceIntrouvableException  si le contrat n'existe pas
      * @throws ContratNonModifiableException  si l'état du contrat interdit la modification
      * @throws ChevauchementLocationException si la nouvelle période chevauche une autre location
+     * @throws IllegalArgumentException       si la date de début est antérieure à aujourd'hui
      */
     Contrat update(Contrat contrat);
 
@@ -53,7 +55,7 @@ public interface ContractUseCase {
      * Démarre la location : le contrat passe EN_COURS et le véhicule EN_LOCATION.
      *
      * @throws RessourceIntrouvableException    si le contrat ou son véhicule n'existe pas
-     * @throws ContratNonModifiableException    si le contrat n'est pas EN_ATTENTE
+     * @throws ContratNonModifiableException    si le contrat n'est pas EN_ATTENTE ou hors de sa période
      * @throws VehiculeEnPanneException         si le véhicule est en panne
      * @throws VehiculeDejaEnLocationException  si le véhicule est déjà en location
      */

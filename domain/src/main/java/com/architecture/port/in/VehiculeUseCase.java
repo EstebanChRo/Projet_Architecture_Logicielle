@@ -17,6 +17,7 @@ public interface VehiculeUseCase {
      * Ajoute un véhicule au parc.
      *
      * @throws VehiculeDejaExistantException si l'immatriculation est déjà utilisée
+     * @throws com.architecture.exception.VehiculeEnLocationException si le véhicule est créé EN_LOCATION
      */
     Vehicule create(Vehicule vehicule);
 
