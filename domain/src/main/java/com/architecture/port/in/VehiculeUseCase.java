@@ -40,7 +40,9 @@ public interface VehiculeUseCase {
     void delete(Immatriculation immatriculation);
 
     /**
-     * Déclare un véhicule en panne : il ne peut plus être loué.
+     * Déclare un véhicule en panne : il passe EN_PANNE et ne peut plus être loué,
+     * puis un événement VehiculeEnPanneEvent est publié (port out VehiculeStatutEventPublisher)
+     * pour que les traitements associés soient déclenchés.
      *
      * @throws com.architecture.exception.RessourceIntrouvableException si aucun véhicule ne correspond à l'immatriculation
      */

@@ -56,28 +56,32 @@
 * [X] Créer des exceptions explicites non vérifiées sous une classe de base commune (ClientDejaExistantException, PermisDejaUtiliseException, VehiculeDejaExistantException, VehiculeEnPanneException, ChevauchementLocationException, ContratNonModifiableException, RessourceIntrouvableException, ainsi que les erreurs de transition de véhicule).
 
 [DOM-04] Événement métier
-* [ ] Définir l'événement VehiculeEnPanneEvent (identifiant/immatriculation du véhicule, horodatage, contexte utile).
+* [ ] Définir l'événement VehiculeEnPanneEvent (Immatriculation du véhicule, horodatage, contexte utile).
 * [ ] L'événement est un POJO/record Java pur (il n'étend pas ApplicationEvent) : le domain reste sans dépendance Spring et le bus Spring le transporte quand même.
 
 [DOM-05] Ports in (Use Cases)
 * [X] ClientUseCase (créer, consulter, mettre à jour, supprimer un client) : `create`, `read`, `readAll`, `update`, `delete`.
 * [X] ContractUseCase (créer/réserver, démarrer/activer, clôturer/terminer, annuler, traiter les retards/impacts temporels) : CRUD + `start`, `finish`, `cancel`, `markLateContracts` (passage EN_RETARD), `cancelContractsWithUnreturnedVehicle` (annulation des contrats EN_ATTENTE bloqués par un retard).
 * [X] VehiculeUseCase (ajouter, consulter, mettre à jour, supprimer, déclarer en panne / remettre disponible) : CRUD + `declareDamaged`, `declareRepaired`.
-* [ ] À trancher : annulation des contrats EN_ATTENTE d'un véhicule déclaré en panne (méthode dédiée ou traitement interne à `declareDamaged`) ; `delete` d'un contrat autorisé ou réservé aux contrats annulés.
+* [X] Décision : `ContractUseCase.delete` refuse un contrat EN_COURS (sinon on perd le lien entre le client et le véhicule non restitué).
+* [X] Décision : `VehiculeUseCase.declareDamaged` passe le véhicule EN_PANNE puis publie un VehiculeEnPanneEvent via le port out VehiculeStatutEventPublisher (voir DOM-04, DOM-07).
 
 [DOM-06] Services du domaine (implémentations des ports in)
 * [ ] Implémenter ClientService, ContractService, VehiculeService en orchestrant validators, règles métier, ports out et publication d'événements.
 * [ ] Les services sont des classes Java pures : aucune annotation Spring (@Service, @Component, @Autowired), injection par constructeur uniquement. Leur instanciation est faite dans le module application (voir APP-01).
 Cas "Véhicule en panne" :
+* [ ] `VehiculeService.declareDamaged` : passer le véhicule EN_PANNE et publier un VehiculeEnPanneEvent via VehiculeStatutEventPublisher.
 * [ ] Lorsqu'un véhicule passe EN_PANNE, annuler automatiquement les contrats associés EN_ATTENTE (et prévoir le traitement/alerte pour un contrat EN_COURS si pertinent).
+Cas "Suppression d'un contrat" :
+* [ ] `ContractService.delete` refuse un contrat EN_COURS (ContratNonModifiableException).
 Cas "Temps qui passe" :
-* [ ] Si la dateFin d'un contrat EN_COURS est dépassée sans restitution, passer le contrat EN_RETARD.
-* [ ] Si ce retard empêche le démarrage d'un contrat suivant (EN_ATTENTE) sur le même véhicule, passer ce contrat suivant ANNULE.
+* [ ] Si la dateFin d'un contrat EN_COURS est dépassée sans restitution, passer le contrat EN_RETARD (`markLateContracts`).
+* [ ] Si ce retard empêche le démarrage d'un contrat suivant (EN_ATTENTE) sur le même véhicule, passer ce contrat suivant ANNULE (`cancelContractsWithUnreturnedVehicle`).
 
 
 [DOM-07] Ports out
 * [ ] Persistance : ClientPersistenceProvider, ContratPersistenceProvider, VehiculePersistenceProvider.
-* [ ] Événements : VehiculeStatutEventPublisher.
+* [ ] Événements : VehiculeStatutEventPublisher (publie VehiculeEnPanneEvent, appelé par `VehiculeService.declareDamaged`).
 ---
 ### Module application (Composition root — assemblage Spring Boot)
 
@@ -98,8 +102,8 @@ Cas "Temps qui passe" :
 
 [REST-01] Controllers
 * [ ] ClientController : endpoints CRUD (création, lecture, mise à jour, suppression).
-* [ ] VehiculeController : endpoints CRUD + action dédiée de déclaration de panne / changement d'état.
-* [ ] ContratController : endpoints de création, consultation, mise à jour/clôture/annulation.
+* [ ] VehiculeController : endpoints CRUD + action dédiée de déclaration de panne / changement d'état (`declareDamaged`, `declareRepaired`).
+* [ ] ContratController : endpoints de création, consultation, mise à jour/clôture/annulation (`start`, `finish`, `cancel`).
 
 [REST-02] DTOs & Mappers
 * [ ] Créer les DTOs de requête et de réponse (ClientRequest/Response, VehiculeRequest/Response, ContratRequest/Response) afin de ne pas exposer directement les modèles du domaine.
@@ -138,7 +142,7 @@ Cas "Temps qui passe" :
 
 [SCHEDULER-01] Job planifié ("Clock")
 * [ ] Configurer une exécution périodique toutes les X minutes (paramétrable via configuration).
-* [ ] Appeler le port in (ContractUseCase) pour détecter les contrats dépassant dateFin (EN_RETARD) et annuler les contrats suivants incompatibles (ANNULE).
+* [ ] Appeler le port in (ContractUseCase) pour détecter les contrats dépassant dateFin (EN_RETARD, `markLateContracts`) puis annuler les contrats suivants incompatibles (ANNULE, `cancelContractsWithUnreturnedVehicle`), dans cet ordre.
 * [ ] Garantir l'idempotence (relancer le scheduler plusieurs fois ne doit pas corrompre les états ni déclencher d'effets de bord indésirables).
 ---
 
