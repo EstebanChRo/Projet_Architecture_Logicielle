@@ -56,8 +56,8 @@
 * [X] Créer des exceptions explicites non vérifiées sous une classe de base commune (ClientDejaExistantException, PermisDejaUtiliseException, VehiculeDejaExistantException, VehiculeEnPanneException, ChevauchementLocationException, ContratNonModifiableException, RessourceIntrouvableException, ainsi que les erreurs de transition de véhicule).
 
 [DOM-04] Événement métier
-* [ ] Définir l'événement VehiculeEnPanneEvent (Immatriculation du véhicule, horodatage, contexte utile).
-* [ ] L'événement est un POJO/record Java pur (il n'étend pas ApplicationEvent) : le domain reste sans dépendance Spring et le bus Spring le transporte quand même.
+* [X] Définir l'événement VehiculeEnPanneEvent (Immatriculation du véhicule, horodatage, contexte utile) : `com.architecture.event.VehiculeEnPanneEvent(immatriculation, statutPrecedent, dateDeclaration)` ; `statutPrecedent` = EN_LOCATION signale un contrat EN_COURS impacté (`impacteUneLocationEnCours()`).
+* [X] L'événement est un POJO/record Java pur (il n'étend pas ApplicationEvent) : le domain reste sans dépendance Spring et le bus Spring le transporte quand même.
 
 [DOM-05] Ports in (Use Cases)
 * [X] ClientUseCase (créer, consulter, mettre à jour, supprimer un client) : `create`, `read`, `readAll`, `update`, `delete`.
