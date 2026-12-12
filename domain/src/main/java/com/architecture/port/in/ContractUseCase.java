@@ -5,7 +5,7 @@ import com.architecture.exception.VehiculeEnPanneException;
 import com.architecture.exception.ChevauchementLocationException;
 import com.architecture.exception.ContratNonModifiableException;
 import com.architecture.model.Contrat;
-
+import com.architecture.model.ContractId;
 
 import java.util.List;
 
@@ -26,7 +26,7 @@ public interface ContractUseCase {
     /**
      * @throws com.architecture.exception.RessourceIntrouvableException si aucun contrat ne correspond à l'identifiant
      */
-    Contrat read(String id);
+    Contrat read(ContractId id);
 
     List<Contrat> readAll();
 
@@ -42,7 +42,7 @@ public interface ContractUseCase {
     /**
      * @throws RessourceIntrouvableException si aucun contrat ne correspond à l'identifiant
      */
-    void delete(String id);
+    void delete(ContractId id);
 
     /**
      * Annule les contrats EN_ATTENTE dont le véhicule n'a pas été restitué
