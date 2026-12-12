@@ -3,6 +3,7 @@ package com.architecture.port.in;
 import com.architecture.exception.VehiculeDejaExistantException;
 import com.architecture.exception.RessourceIntrouvableException;
 import com.architecture.model.Vehicule;
+import com.architecture.model.Immatriculation;
 
 import java.util.List;
 
@@ -22,7 +23,7 @@ public interface VehiculeUseCase {
     /**
      * @throws RessourceIntrouvableException si aucun véhicule ne correspond à l'immatriculation
      */
-    Vehicule read(String immatriculation);
+    Vehicule read(Immatriculation immatriculation);
 
     List<Vehicule> readAll();
 
@@ -36,14 +37,14 @@ public interface VehiculeUseCase {
     /**
      * @throws RessourceIntrouvableException si aucun véhicule ne correspond à l'immatriculation
      */
-    void delete(String immatriculation);
+    void delete(Immatriculation immatriculation);
 
     /**
      * Déclare un véhicule en panne : il ne peut plus être loué.
      *
      * @throws com.architecture.exception.RessourceIntrouvableException si aucun véhicule ne correspond à l'immatriculation
      */
-    Vehicule declareDamaged(String immatriculation);
+    Vehicule declareDamaged(Immatriculation immatriculation);
 
     /**
      * Remet en état un véhicule : il redevient disponible à la location.
@@ -51,5 +52,5 @@ public interface VehiculeUseCase {
      * @throws com.architecture.exception.RessourceIntrouvableException si aucun véhicule ne correspond à l'immatriculation
      * @throws com.architecture.exception.VehiculeEnLocationException   si le véhicule est actuellement en location
      */
-    Vehicule declareRepaired(String immatriculation);
+    Vehicule declareRepaired(Immatriculation immatriculation);
 }
