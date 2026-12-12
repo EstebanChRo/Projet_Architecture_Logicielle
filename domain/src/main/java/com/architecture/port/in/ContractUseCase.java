@@ -1,9 +1,10 @@
 package com.architecture.port.in;
 
-import com.architecture.exception.RessourceIntrouvableException;
-import com.architecture.exception.VehiculeEnPanneException;
 import com.architecture.exception.ChevauchementLocationException;
 import com.architecture.exception.ContratNonModifiableException;
+import com.architecture.exception.RessourceIntrouvableException;
+import com.architecture.exception.VehiculeDejaEnLocationException;
+import com.architecture.exception.VehiculeEnPanneException;
 import com.architecture.model.Contrat;
 import com.architecture.model.ContractId;
 
@@ -24,7 +25,7 @@ public interface ContractUseCase {
     Contrat create(Contrat contrat);
 
     /**
-     * @throws com.architecture.exception.RessourceIntrouvableException si aucun contrat ne correspond à l'identifiant
+     * @throws RessourceIntrouvableException si aucun contrat ne correspond à l'identifiant
      */
     Contrat read(ContractId id);
 
@@ -43,6 +44,42 @@ public interface ContractUseCase {
      * @throws RessourceIntrouvableException si aucun contrat ne correspond à l'identifiant
      */
     void delete(ContractId id);
+
+    /**
+     * Démarre la location : le contrat passe EN_COURS et le véhicule EN_LOCATION.
+     *
+     * @throws RessourceIntrouvableException    si le contrat ou son véhicule n'existe pas
+     * @throws ContratNonModifiableException    si le contrat n'est pas EN_ATTENTE
+     * @throws VehiculeEnPanneException         si le véhicule est en panne
+     * @throws VehiculeDejaEnLocationException  si le véhicule est déjà en location
+     */
+    Contrat start(ContractId id);
+
+    /**
+     * Clôture la location au retour du véhicule : le contrat passe TERMINE
+     * et le véhicule redevient DISPONIBLE.
+     *
+     * @throws RessourceIntrouvableException si le contrat ou son véhicule n'existe pas
+     * @throws ContratNonModifiableException si le contrat n'est ni EN_COURS ni EN_RETARD
+     */
+    Contrat finish(ContractId id);
+
+    /**
+     * Annule un contrat : il passe ANNULE et ne bloque plus le véhicule.
+     *
+     * @throws RessourceIntrouvableException si aucun contrat ne correspond à l'identifiant
+     * @throws ContratNonModifiableException si le contrat est EN_COURS, EN_RETARD ou TERMINE
+     */
+    Contrat cancel(ContractId id);
+
+    /**
+     * Passe EN_RETARD les contrats EN_COURS dont la date de fin est dépassée
+     * sans restitution du véhicule (date du jour fournie par l'horloge du domaine).
+     * L'opération doit être idempotente : la relancer ne modifie pas des contrats déjà traités.
+     *
+     * @return les contrats passés EN_RETARD lors de cet appel
+     */
+    List<Contrat> markLateContracts();
 
     /**
      * Annule les contrats EN_ATTENTE dont le véhicule n'a pas été restitué
