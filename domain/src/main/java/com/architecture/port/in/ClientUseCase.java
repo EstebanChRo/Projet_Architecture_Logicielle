@@ -3,6 +3,7 @@ import com.architecture.exception.ClientDejaExistantException;
 import com.architecture.exception.PermisDejaUtiliseException;
 import com.architecture.exception.RessourceIntrouvableException;
 import com.architecture.model.Client;
+import com.architecture.model.ClientId;
 
 import java.util.List;
 
@@ -22,7 +23,7 @@ public interface ClientUseCase {
     /**
      * @throws RessourceIntrouvableException si aucun client ne correspond à l'identifiant
      */
-    Client read(String id);
+    Client read(ClientId id);
 
     List<Client> readAll();
 
@@ -38,5 +39,5 @@ public interface ClientUseCase {
     /**
      * @throws RessourceIntrouvableException si aucun client ne correspond à l'identifiant
      */
-    void delete(String id);
+    void delete(ClientId id);
 }
