@@ -1,5 +1,6 @@
 package com.architecture.service;
 
+import com.architecture.event.VehiculeEnPanneEvent;
 import com.architecture.exception.ChevauchementLocationException;
 import com.architecture.exception.ContratNonModifiableException;
 import com.architecture.exception.RessourceIntrouvableException;
@@ -18,6 +19,7 @@ import com.architecture.model.Vehicule;
 import com.architecture.port.out.ClientPersistenceProvider;
 import com.architecture.port.out.ContratPersistenceProvider;
 import com.architecture.port.out.VehiculePersistenceProvider;
+import com.architecture.port.out.VehiculeStatutEventPublisher;
 import com.architecture.validation.ClientValidator;
 import com.architecture.validation.ContratValidator;
 import com.architecture.validation.VehiculeValidator;
@@ -93,6 +95,34 @@ class DomainServicesTest {
 
         assertThrows(VehiculeEnLocationException.class,
                 () -> data.vehicleService().delete(vehicle.getImmatriculation()));
+    }
+
+    @Test
+    void declaringVehicleDamagedPersistsBeforePublishingEvent() {
+        TestData data = new TestData();
+        Vehicule vehicle = data.vehicle(StatutVehicule.EN_LOCATION);
+        data.vehicles.save(vehicle);
+
+        Vehicule damaged = data.vehicleService().declareDamaged(vehicle.getImmatriculation());
+
+        assertEquals(StatutVehicule.EN_PANNE, damaged.getStatut());
+        assertEquals(List.of(new VehiculeEnPanneEvent(
+                vehicle.getImmatriculation(), StatutVehicule.EN_LOCATION, CLOCK.instant())),
+                data.eventPublisher.events);
+        assertEquals(List.of(StatutVehicule.EN_PANNE), data.eventPublisher.statusAtPublication);
+    }
+
+    @Test
+    void declaringAlreadyDamagedVehicleIsIdempotent() {
+        TestData data = new TestData();
+        Vehicule vehicle = data.vehicle(StatutVehicule.EN_PANNE);
+        data.vehicles.save(vehicle);
+        int saveCalls = data.vehicles.saveCalls;
+
+        data.vehicleService().declareDamaged(vehicle.getImmatriculation());
+
+        assertEquals(saveCalls, data.vehicles.saveCalls);
+        assertEquals(List.of(), data.eventPublisher.events);
     }
 
     @Test
@@ -267,10 +297,8 @@ class DomainServicesTest {
     }
 
     @Test
-    void explicitlyDefersBreakdownAndUnreturnedVehicleUseCases() {
+    void explicitlyDefersUnreturnedVehicleUseCase() {
         TestData data = new TestData();
-        assertThrows(UnsupportedOperationException.class,
-                () -> data.vehicleService().declareDamaged(new Immatriculation("AB-123-CD")));
         assertThrows(UnsupportedOperationException.class,
                 () -> data.contractService().cancelContractsWithUnreturnedVehicle());
     }
@@ -279,13 +307,14 @@ class DomainServicesTest {
         private final InMemoryClientProvider clients = new InMemoryClientProvider();
         private final InMemoryVehicleProvider vehicles = new InMemoryVehicleProvider();
         private final InMemoryContractProvider contracts = new InMemoryContractProvider();
+        private final InMemoryEventPublisher eventPublisher = new InMemoryEventPublisher();
 
         private ClientService clientService() {
             return new ClientService(clients, new ClientValidator());
         }
 
         private VehiculeService vehicleService() {
-            return new VehiculeService(vehicles, contracts, new VehiculeValidator());
+            return new VehiculeService(vehicles, contracts, eventPublisher, new VehiculeValidator(), CLOCK);
         }
 
         private ContractService contractService() {
@@ -364,9 +393,11 @@ class DomainServicesTest {
 
         private final class InMemoryVehicleProvider implements VehiculePersistenceProvider {
             private final Map<Immatriculation, Vehicule> values = new HashMap<>();
+            private int saveCalls;
 
             @Override
             public Vehicule save(Vehicule vehicule) {
+                saveCalls++;
                 values.put(vehicule.getImmatriculation(), vehicule);
                 return vehicule;
             }
@@ -384,6 +415,18 @@ class DomainServicesTest {
             @Override
             public void deleteByImmatriculation(Immatriculation immatriculation) {
                 values.remove(immatriculation);
+            }
+        }
+
+        private final class InMemoryEventPublisher implements VehiculeStatutEventPublisher {
+            private final List<VehiculeEnPanneEvent> events = new ArrayList<>();
+            private final List<StatutVehicule> statusAtPublication = new ArrayList<>();
+
+            @Override
+            public void publish(VehiculeEnPanneEvent event) {
+                events.add(event);
+                statusAtPublication.add(vehicles.findByImmatriculation(event.immatriculation())
+                        .orElseThrow().getStatut());
             }
         }
 

@@ -1,5 +1,6 @@
 package com.architecture.service;
 
+import com.architecture.event.VehiculeEnPanneEvent;
 import com.architecture.exception.RessourceIntrouvableException;
 import com.architecture.exception.VehiculeAvecContratsActifsException;
 import com.architecture.exception.VehiculeEnLocationException;
@@ -10,8 +11,10 @@ import com.architecture.model.Vehicule;
 import com.architecture.port.in.VehiculeUseCase;
 import com.architecture.port.out.ContratPersistenceProvider;
 import com.architecture.port.out.VehiculePersistenceProvider;
+import com.architecture.port.out.VehiculeStatutEventPublisher;
 import com.architecture.validation.VehiculeValidator;
 
+import java.time.Clock;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -25,17 +28,24 @@ public class VehiculeService implements VehiculeUseCase {
 
     private final VehiculePersistenceProvider persistenceProvider;
     private final ContratPersistenceProvider contratPersistenceProvider;
+    private final VehiculeStatutEventPublisher eventPublisher;
     private final VehiculeValidator validator;
+    private final Clock clock;
 
     public VehiculeService(
             VehiculePersistenceProvider persistenceProvider,
             ContratPersistenceProvider contratPersistenceProvider,
-            VehiculeValidator validator) {
+            VehiculeStatutEventPublisher eventPublisher,
+            VehiculeValidator validator,
+            Clock clock) {
         this.persistenceProvider = Objects.requireNonNull(
                 persistenceProvider, "Le fournisseur de persistance des véhicules est obligatoire");
         this.contratPersistenceProvider = Objects.requireNonNull(
                 contratPersistenceProvider, "Le fournisseur de persistance des contrats est obligatoire");
+        this.eventPublisher = Objects.requireNonNull(
+                eventPublisher, "Le fournisseur de publication des événements est obligatoire");
         this.validator = Objects.requireNonNull(validator, "Le validateur des véhicules est obligatoire");
+        this.clock = Objects.requireNonNull(clock, "L'horloge du domaine est obligatoire");
     }
 
     @Override
@@ -93,7 +103,17 @@ public class VehiculeService implements VehiculeUseCase {
 
     @Override
     public Vehicule declareDamaged(Immatriculation immatriculation) {
-        throw new UnsupportedOperationException("La déclaration de panne sera implémentée ultérieurement");
+        Vehicule vehicule = read(immatriculation);
+        StatutVehicule statutPrecedent = vehicule.getStatut();
+        if (statutPrecedent == StatutVehicule.EN_PANNE) {
+            return vehicule;
+        }
+
+        vehicule.declarerEnPanne();
+        Vehicule vehiculeEnPanne = persistenceProvider.save(vehicule);
+        eventPublisher.publish(new VehiculeEnPanneEvent(
+                vehiculeEnPanne.getImmatriculation(), statutPrecedent, clock.instant()));
+        return vehiculeEnPanne;
     }
 
     @Override
