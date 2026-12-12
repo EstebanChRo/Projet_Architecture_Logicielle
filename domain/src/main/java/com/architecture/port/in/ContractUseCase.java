@@ -43,4 +43,14 @@ public interface ContractUseCase {
      * @throws RessourceIntrouvableException si aucun contrat ne correspond à l'identifiant
      */
     void delete(String id);
+
+    /**
+     * Annule les contrats EN_ATTENTE dont le véhicule n'a pas été restitué
+     * par la location précédente (contrat en retard) et ne peut donc pas démarrer.
+     * Le délai toléré avant annulation est une règle définie dans le domaine.
+     * L'opération doit être idempotente : la relancer ne modifie pas des contrats déjà traités.
+     *
+     * @return les contrats annulés lors de cet appel
+     */
+    List<Contrat> cancelContractsWithUnreturnedVehicle();
 }
