@@ -37,4 +37,19 @@ public interface VehiculeUseCase {
      * @throws RessourceIntrouvableException si aucun véhicule ne correspond à l'immatriculation
      */
     void delete(String immatriculation);
+
+    /**
+     * Déclare un véhicule en panne : il ne peut plus être loué.
+     *
+     * @throws com.architecture.exception.RessourceIntrouvableException si aucun véhicule ne correspond à l'immatriculation
+     */
+    Vehicule declareDamaged(String immatriculation);
+
+    /**
+     * Remet en état un véhicule : il redevient disponible à la location.
+     *
+     * @throws com.architecture.exception.RessourceIntrouvableException si aucun véhicule ne correspond à l'immatriculation
+     * @throws com.architecture.exception.VehiculeEnLocationException   si le véhicule est actuellement en location
+     */
+    Vehicule declareRepaired(String immatriculation);
 }
