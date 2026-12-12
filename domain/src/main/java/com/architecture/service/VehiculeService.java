@@ -16,6 +16,7 @@ import com.architecture.port.out.VehiculeStatutEventPublisher;
 import com.architecture.validation.VehiculeValidator;
 
 import java.time.Clock;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -52,6 +53,7 @@ public class VehiculeService implements VehiculeUseCase {
     @Override
     public Vehicule create(Vehicule vehicule) {
         Objects.requireNonNull(vehicule, "Le véhicule à créer est obligatoire");
+        validerDateAcquisition(vehicule.getdateAcquisition());
         validator.validerUniciteImmatriculation(
                 vehicule, persistenceProvider.findByImmatriculation(vehicule.getImmatriculation()));
         return persistenceProvider.save(vehicule);
@@ -74,6 +76,7 @@ public class VehiculeService implements VehiculeUseCase {
     public Vehicule update(Vehicule vehicule) {
         Objects.requireNonNull(vehicule, "Le véhicule à modifier est obligatoire");
         Vehicule existant = read(vehicule.getImmatriculation());
+        validerDateAcquisition(vehicule.getdateAcquisition());
         existant.modifierCaracteristiques(
                 vehicule.getMarque(),
                 vehicule.getModele(),
@@ -91,8 +94,7 @@ public class VehiculeService implements VehiculeUseCase {
                     "Impossible de supprimer un véhicule actuellement en location");
         }
 
-        boolean contratActif = contratPersistenceProvider.findAll().stream()
-                .filter(contrat -> contrat.getVehiculeId().equals(immatriculation))
+        boolean contratActif = contratPersistenceProvider.findByVehiculeId(immatriculation).stream()
                 .anyMatch(contrat -> STATUTS_CONTRAT_ACTIFS.contains(contrat.getStatutContrat()));
         if (contratActif) {
             throw new VehiculeAvecContratsActifsException(
@@ -112,9 +114,8 @@ public class VehiculeService implements VehiculeUseCase {
 
         vehicule.declarerEnPanne();
         Vehicule vehiculeEnPanne = persistenceProvider.save(vehicule);
-        for (Contrat contrat : contratPersistenceProvider.findAll()) {
-            if (contrat.getVehiculeId().equals(immatriculation)
-                    && contrat.getStatutContrat() == StatutContrat.EN_ATTENTE) {
+        for (Contrat contrat : contratPersistenceProvider.findByVehiculeId(immatriculation)) {
+            if (contrat.getStatutContrat() == StatutContrat.EN_ATTENTE) {
                 contrat.annuler();
                 contratPersistenceProvider.save(contrat);
             }
@@ -127,8 +128,7 @@ public class VehiculeService implements VehiculeUseCase {
     @Override
     public Vehicule declareRepaired(Immatriculation immatriculation) {
         Vehicule vehicule = read(immatriculation);
-        boolean contratEnCours = contratPersistenceProvider.findAll().stream()
-                .filter(contrat -> contrat.getVehiculeId().equals(immatriculation))
+        boolean contratEnCours = contratPersistenceProvider.findByVehiculeId(immatriculation).stream()
                 .anyMatch(contrat -> contrat.getStatutContrat() == StatutContrat.EN_COURS
                         || contrat.getStatutContrat() == StatutContrat.EN_RETARD);
         vehicule.remettreDisponible();
@@ -136,5 +136,11 @@ public class VehiculeService implements VehiculeUseCase {
             vehicule.demarrerLocation();
         }
         return persistenceProvider.save(vehicule);
+    }
+
+    private void validerDateAcquisition(LocalDate dateAcquisition) {
+        if (dateAcquisition.isAfter(LocalDate.now(clock))) {
+            throw new IllegalArgumentException("La date d'acquisition ne peut pas être dans le futur");
+        }
     }
 }

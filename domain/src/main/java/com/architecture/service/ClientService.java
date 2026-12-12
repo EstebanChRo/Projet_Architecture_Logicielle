@@ -1,7 +1,7 @@
 package com.architecture.service;
 
-import com.architecture.exception.RessourceIntrouvableException;
 import com.architecture.exception.ClientAvecContratsActifsException;
+import com.architecture.exception.RessourceIntrouvableException;
 import com.architecture.model.Client;
 import com.architecture.model.ClientId;
 import com.architecture.model.StatutContrat;
@@ -10,6 +10,8 @@ import com.architecture.port.out.ClientPersistenceProvider;
 import com.architecture.port.out.ContratPersistenceProvider;
 import com.architecture.validation.ClientValidator;
 
+import java.time.Clock;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -24,21 +26,25 @@ public class ClientService implements ClientUseCase {
     private final ClientPersistenceProvider persistenceProvider;
     private final ContratPersistenceProvider contratPersistenceProvider;
     private final ClientValidator validator;
+    private final Clock clock;
 
     public ClientService(
             ClientPersistenceProvider persistenceProvider,
             ContratPersistenceProvider contratPersistenceProvider,
-            ClientValidator validator) {
+            ClientValidator validator,
+            Clock clock) {
         this.persistenceProvider = Objects.requireNonNull(
                 persistenceProvider, "Le fournisseur de persistance des clients est obligatoire");
         this.contratPersistenceProvider = Objects.requireNonNull(
                 contratPersistenceProvider, "Le fournisseur de persistance des contrats est obligatoire");
         this.validator = Objects.requireNonNull(validator, "Le validateur des clients est obligatoire");
+        this.clock = Objects.requireNonNull(clock, "L'horloge du domaine est obligatoire");
     }
 
     @Override
     public Client create(Client client) {
         Objects.requireNonNull(client, "Le client à créer est obligatoire");
+        validerDateNaissance(client.getDateNaissance());
         Client nouveauClient = new Client(
                 ClientId.generate(),
                 client.getPrenom(),
@@ -70,6 +76,7 @@ public class ClientService implements ClientUseCase {
     public Client update(Client client) {
         Objects.requireNonNull(client, "Le client à modifier est obligatoire");
         read(client.getId());
+        validerDateNaissance(client.getDateNaissance());
         validator.validerUnicite(
                 client,
                 persistenceProvider.findByIdentity(client.getNom(), client.getPrenom(), client.getDateNaissance()),
@@ -80,13 +87,19 @@ public class ClientService implements ClientUseCase {
     @Override
     public void delete(ClientId id) {
         read(id);
-        boolean contratActif = contratPersistenceProvider.findAll().stream()
-                .filter(contrat -> contrat.getClientId().equals(id))
-                .anyMatch(contrat -> STATUTS_CONTRAT_ACTIFS.contains(contrat.getStatutContrat()));
+        boolean contratActif = STATUTS_CONTRAT_ACTIFS.stream()
+                .anyMatch(statut -> contratPersistenceProvider.findByStatut(statut).stream()
+                        .anyMatch(contrat -> contrat.getClientId().equals(id)));
         if (contratActif) {
             throw new ClientAvecContratsActifsException(
                     "Impossible de supprimer un client associé à un contrat actif");
         }
         persistenceProvider.deleteById(id);
+    }
+
+    private void validerDateNaissance(LocalDate dateNaissance) {
+        if (dateNaissance.isAfter(LocalDate.now(clock))) {
+            throw new IllegalArgumentException("La date de naissance ne peut pas être dans le futur");
+        }
     }
 }

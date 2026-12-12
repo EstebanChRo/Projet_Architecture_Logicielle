@@ -3,8 +3,8 @@ package com.architecture.port.out;
 import com.architecture.model.ContractId;
 import com.architecture.model.Contrat;
 import com.architecture.model.Immatriculation;
+import com.architecture.model.StatutContrat;
 
-import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
@@ -20,12 +20,9 @@ public interface ContratPersistenceProvider {
 
     List<Contrat> findAll();
 
-    /**
-     * Retourne tous les contrats du véhicule dont la période chevauche la période demandée.
-     * Le domaine applique ensuite les règles liées au statut de chaque contrat.
-     */
-    List<Contrat> findOverlappingByVehiculeAndPeriod(
-            Immatriculation immatriculation, LocalDate dateDebut, LocalDate dateFin);
+    List<Contrat> findByVehiculeId(Immatriculation immatriculation);
+
+    List<Contrat> findByStatut(StatutContrat statut);
 
     void deleteById(ContractId id);
 }

@@ -127,9 +127,6 @@ public class Vehicule {
         if (dateAcquisition == null) {
             throw new IllegalArgumentException("La date d'acquisition est obligatoire");
         }
-        if (dateAcquisition.isAfter(LocalDate.now())) {
-            throw new IllegalArgumentException("La date d'acquisition ne peut pas être dans le futur");
-        }
         this.dateAcquisition = dateAcquisition;
     }
 

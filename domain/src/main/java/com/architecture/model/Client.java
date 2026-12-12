@@ -66,9 +66,6 @@ public class Client {
         if (dateNaissance == null) {
             throw new IllegalArgumentException("La date de naissance est obligatoire");
         }
-        if (dateNaissance.isAfter(LocalDate.now())) {
-            throw new IllegalArgumentException("La date de naissance ne peut pas être dans le futur");
-        }
         this.dateNaissance = dateNaissance;
     }
 

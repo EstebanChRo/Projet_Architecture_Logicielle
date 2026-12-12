@@ -2,6 +2,8 @@ package com.architecture.service;
 
 import com.architecture.exception.ContratNonModifiableException;
 import com.architecture.exception.RessourceIntrouvableException;
+import com.architecture.exception.VehiculeDejaEnLocationException;
+import com.architecture.exception.VehiculeEnPanneException;
 import com.architecture.model.Client;
 import com.architecture.model.ClientId;
 import com.architecture.model.ContractId;
@@ -19,9 +21,7 @@ import com.architecture.validation.ContratValidator;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -119,11 +119,13 @@ public class ContractService implements ContractUseCase {
         Vehicule vehicule = trouverVehicule(contrat.getVehiculeId());
 
         if (contrat.getStatutContrat() != StatutContrat.EN_ATTENTE) {
-            contrat.demarrer();
+            throw new ContratNonModifiableException("Seul un contrat EN_ATTENTE peut être démarré");
         }
-        if (vehicule.getStatut() == StatutVehicule.EN_PANNE
-                || vehicule.getStatut() == StatutVehicule.EN_LOCATION) {
-            vehicule.demarrerLocation();
+        if (vehicule.getStatut() == StatutVehicule.EN_PANNE) {
+            throw new VehiculeEnPanneException("Impossible de louer un véhicule en panne");
+        }
+        if (vehicule.getStatut() == StatutVehicule.EN_LOCATION) {
+            throw new VehiculeDejaEnLocationException("Le véhicule est déjà en location");
         }
 
         contrat.demarrer();
@@ -137,6 +139,12 @@ public class ContractService implements ContractUseCase {
     public Contrat finish(ContractId id) {
         Contrat contrat = trouverContrat(id);
         Vehicule vehicule = trouverVehicule(contrat.getVehiculeId());
+
+        if (contrat.getStatutContrat() != StatutContrat.EN_COURS
+                && contrat.getStatutContrat() != StatutContrat.EN_RETARD) {
+            throw new ContratNonModifiableException(
+                    "Seul un contrat EN_COURS ou EN_RETARD peut être terminé");
+        }
 
         contrat.terminer();
         if (vehicule.getStatut() == StatutVehicule.EN_LOCATION) {
@@ -157,8 +165,7 @@ public class ContractService implements ContractUseCase {
     @Override
     public List<Contrat> markLateContracts() {
         LocalDate aujourdhui = dateActuelle();
-        List<Contrat> contratsMisEnRetard = contratPersistenceProvider.findAll().stream()
-                .filter(contrat -> contrat.getStatutContrat() == StatutContrat.EN_COURS)
+        List<Contrat> contratsMisEnRetard = contratPersistenceProvider.findByStatut(StatutContrat.EN_COURS).stream()
                 .filter(contrat -> aujourdhui.isAfter(contrat.getDateFin()))
                 .toList();
 
@@ -173,15 +180,12 @@ public class ContractService implements ContractUseCase {
     @Override
     public List<Contrat> cancelContractsWithUnreturnedVehicle() {
         LocalDate aujourdhui = dateActuelle();
-        List<Contrat> contrats = contratPersistenceProvider.findAll();
-        List<Contrat> contratsEnRetard = contrats.stream()
-                .filter(contrat -> contrat.getStatutContrat() == StatutContrat.EN_RETARD)
+        List<Contrat> contratsEnRetard = contratPersistenceProvider.findByStatut(StatutContrat.EN_RETARD).stream()
                 .filter(contrat -> aujourdhui.isAfter(
                         contrat.getDateFin().plusDays(DELAI_TOLERE_AVANT_ANNULATION_JOURS)))
                 .toList();
 
-        List<Contrat> contratsABloquer = contrats.stream()
-                .filter(contrat -> contrat.getStatutContrat() == StatutContrat.EN_ATTENTE)
+        List<Contrat> contratsABloquer = contratPersistenceProvider.findByStatut(StatutContrat.EN_ATTENTE).stream()
                 .filter(contrat -> !contrat.getDateDebut().isAfter(aujourdhui))
                 .filter(contrat -> contratsEnRetard.stream().anyMatch(enRetard ->
                         enRetard.getVehiculeId().equals(contrat.getVehiculeId())
@@ -197,18 +201,7 @@ public class ContractService implements ContractUseCase {
     }
 
     private void validerAbsenceChevauchement(Contrat contrat, LocalDate aujourdhui) {
-        List<Contrat> contratsCandidats =
-                contratPersistenceProvider.findOverlappingByVehiculeAndPeriod(
-                        contrat.getVehiculeId(), contrat.getDateDebut(), contrat.getDateFin());
-        List<Contrat> contratsEnRetardPourCeVehicule = contratPersistenceProvider.findAll().stream()
-                .filter(existant -> existant.getVehiculeId().equals(contrat.getVehiculeId()))
-                .filter(existant -> existant.getStatutContrat() == StatutContrat.EN_RETARD)
-                .toList();
-
-        Map<ContractId, Contrat> contratsParId = new LinkedHashMap<>();
-        contratsCandidats.forEach(existant -> contratsParId.put(existant.getId(), existant));
-        contratsEnRetardPourCeVehicule.forEach(existant -> contratsParId.put(existant.getId(), existant));
-        for (Contrat existant : contratsParId.values()) {
+        for (Contrat existant : contratPersistenceProvider.findByVehiculeId(contrat.getVehiculeId())) {
             validator.validerAbsenceChevauchement(contrat, existant, aujourdhui);
         }
     }
