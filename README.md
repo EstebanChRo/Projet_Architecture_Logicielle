@@ -130,8 +130,8 @@ Cas "Temps qui passe" :
 * [x] Implémenter les mappers Domain <-> MongoEntity (en veillant à la conversion des dates, statuts et références).
 
 [MONGO-02] Repositories & Providers
-* [ ] Créer les interfaces Spring Data Mongo / repositories dédiés.
-* [ ] Implémenter ClientPersistenceProvider, ContratPersistenceProvider, VehiculePersistenceProvider en traduisant les opérations métier vers la base.
+* [X] Créer les interfaces Spring Data Mongo / repositories dédiés.
+* [X] Implémenter ClientPersistenceProvider, ContratPersistenceProvider, VehiculePersistenceProvider en traduisant les opérations métier vers la base.
 ---
 
 ### Adapter Listeners (Port in — Réception d'événements)
