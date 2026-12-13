@@ -81,6 +81,9 @@
                     <version>3.13.0</version>
                     <configuration>
                         <release>${maven.compiler.release}</release>
+                        <!-- Conserve les noms de paramètres (requis par Spring pour @PathVariable / @RequestParam
+                             sans nom explicite ; fourni d'habitude par spring-boot-starter-parent) -->
+                        <parameters>true</parameters>
                     </configuration>
                 </plugin>
                 <plugin>
