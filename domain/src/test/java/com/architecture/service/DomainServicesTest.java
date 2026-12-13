@@ -8,7 +8,6 @@ import com.architecture.exception.RessourceIntrouvableException;
 import com.architecture.exception.VehiculeAvecContratsActifsException;
 import com.architecture.exception.VehiculeEnPanneException;
 import com.architecture.exception.VehiculeEnLocationException;
-import com.architecture.exception.VehiculeEnPanneException;
 import com.architecture.model.Client;
 import com.architecture.model.ClientId;
 import com.architecture.model.ContractId;
