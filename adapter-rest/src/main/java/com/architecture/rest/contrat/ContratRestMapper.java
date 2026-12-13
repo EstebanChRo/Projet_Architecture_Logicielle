@@ -27,17 +27,18 @@ final class ContratRestMapper {
     }
 
     /**
-     * Construit la nouvelle version d'un contrat existant : le statut courant est conservé,
-     * le domaine décidant si l'état du contrat autorise la modification.
+     * Construit la demande de modification d'un contrat identifié par l'URI.
+     * Le statut n'est pas transmis : {@code ContractUseCase.update} conserve le statut enregistré
+     * et refuse la modification d'un contrat qui n'est plus EN_ATTENTE.
      */
-    static Contrat toUpdatedDomain(Contrat existant, ContratRequest request) {
+    static Contrat toDomain(ContractId id, ContratRequest request) {
         return new Contrat(
-                existant.getId(),
+                id,
                 new ClientId(request.clientId()),
                 new Immatriculation(request.immatriculation()),
                 request.dateDebut(),
                 request.dateFin(),
-                existant.getStatutContrat());
+                null);
     }
 
     static ContratResponse toResponse(Contrat contrat) {

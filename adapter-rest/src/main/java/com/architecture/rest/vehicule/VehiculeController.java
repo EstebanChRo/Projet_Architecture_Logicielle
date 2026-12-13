@@ -64,8 +64,8 @@ public class VehiculeController {
     @PutMapping("/{immatriculation}")
     public VehiculeResponse update(@PathVariable String immatriculation,
                                    @Valid @RequestBody VehiculeUpdateRequest request) {
-        Vehicule existant = vehiculeUseCase.read(new Immatriculation(immatriculation));
-        Vehicule updated = vehiculeUseCase.update(VehiculeRestMapper.applyUpdate(existant, request));
+        Vehicule updated = vehiculeUseCase.update(
+                VehiculeRestMapper.toDomain(new Immatriculation(immatriculation), request));
         return VehiculeRestMapper.toResponse(updated);
     }
 
@@ -75,7 +75,10 @@ public class VehiculeController {
         vehiculeUseCase.delete(new Immatriculation(immatriculation));
     }
 
-    /** Déclare le véhicule en panne : les contrats impactés sont traités par le domaine (événement). */
+    /**
+     * Déclare le véhicule en panne : le domaine annule ses contrats EN_ATTENTE puis publie un
+     * VehiculeEnPanneEvent. Idempotent : un véhicule déjà EN_PANNE est renvoyé tel quel.
+     */
     @PostMapping("/{immatriculation}/panne")
     public VehiculeResponse declareDamaged(@PathVariable String immatriculation) {
         return VehiculeRestMapper.toResponse(vehiculeUseCase.declareDamaged(new Immatriculation(immatriculation)));

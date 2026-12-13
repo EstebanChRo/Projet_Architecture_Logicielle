@@ -63,8 +63,7 @@ public class ContratController {
 
     @PutMapping("/{id}")
     public ContratResponse update(@PathVariable UUID id, @Valid @RequestBody ContratRequest request) {
-        Contrat existant = contractUseCase.read(new ContractId(id));
-        Contrat updated = contractUseCase.update(ContratRestMapper.toUpdatedDomain(existant, request));
+        Contrat updated = contractUseCase.update(ContratRestMapper.toDomain(new ContractId(id), request));
         return ContratRestMapper.toResponse(updated);
     }
 

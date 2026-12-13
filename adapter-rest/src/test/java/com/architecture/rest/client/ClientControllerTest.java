@@ -110,7 +110,7 @@ class ClientControllerTest {
     @Test
     void create_champsInvalides_400AvecDetailParChamp() throws Exception {
         String invalide = """
-                {"nom": "", "prenom": "Jean", "dateNaissance": "2999-01-01", "numPermis": "ab123", "adresse": "Paris"}
+                {"nom": "", "prenom": "Jean", "numPermis": "ab123", "adresse": "Paris"}
                 """;
 
         mockMvc.perform(post("/api/v1/clients").contentType(MediaType.APPLICATION_JSON).content(invalide))
@@ -157,6 +157,16 @@ class ClientControllerTest {
         mockMvc.perform(delete("/api/v1/clients/{id}", id.valeur()))
                 .andExpect(status().isNoContent());
         verify(clientUseCase).delete(id);
+    }
+
+    @Test
+    void illegalArgumentHorsDomaine_500SansFuiteDeDetail() throws Exception {
+        when(clientUseCase.readAll()).thenThrow(new IllegalArgumentException("Invalid BSON field name $x"));
+
+        mockMvc.perform(get("/api/v1/clients"))
+                .andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.code").value("ErreurInterne"))
+                .andExpect(jsonPath("$.detail").value("Une erreur interne est survenue."));
     }
 
     @Test

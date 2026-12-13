@@ -24,6 +24,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -111,9 +112,8 @@ class ContratControllerTest {
     }
 
     @Test
-    void update_conserveIdentifiantEtStatut() throws Exception {
+    void update_delegueAuPortInAvecLIdentifiantDeLUri() throws Exception {
         ContractId id = ContractId.generate();
-        when(contractUseCase.read(id)).thenReturn(contrat(id, StatutContrat.EN_ATTENTE));
         when(contractUseCase.update(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
         mockMvc.perform(put("/api/v1/contrats/{id}", id.valeur()).contentType(MediaType.APPLICATION_JSON).content(body("2027-02-01", "2027-02-05")))
@@ -124,7 +124,17 @@ class ContratControllerTest {
         ArgumentCaptor<Contrat> captor = ArgumentCaptor.forClass(Contrat.class);
         verify(contractUseCase).update(captor.capture());
         assertThat(captor.getValue().getId()).isEqualTo(id);
-        assertThat(captor.getValue().getStatutContrat()).isEqualTo(StatutContrat.EN_ATTENTE);
+        assertThat(captor.getValue().getDateFin()).isEqualTo(LocalDate.of(2027, 2, 5));
+        // La conservation du statut est une règle du domaine : l'adapter ne relit pas le contrat.
+        verify(contractUseCase, never()).read(any());
+    }
+
+    @Test
+    void update_contratNonModifiable_422() throws Exception {
+        when(contractUseCase.update(any())).thenThrow(new ContratNonModifiableException("Seul un contrat EN_ATTENTE peut être modifié"));
+
+        mockMvc.perform(put("/api/v1/contrats/{id}", UUID.randomUUID()).contentType(MediaType.APPLICATION_JSON).content(body("2027-02-01", "2027-02-05")))
+                .andExpect(status().isUnprocessableEntity());
     }
 
     @Test

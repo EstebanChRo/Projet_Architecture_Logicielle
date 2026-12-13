@@ -143,16 +143,18 @@ Les statuts ne sont jamais saisis par le client de l'API : ils évoluent uniquem
 
 [REST-02] DTOs & Mappers
 * [X] Créer les DTOs de requête et de réponse (records `ClientRequest/Response`, `VehiculeRequest/VehiculeUpdateRequest/Response`, `ContratRequest/Response`) afin de ne pas exposer directement les modèles du domaine.
-* [X] Implémenter les mappers DTO <-> Domain (`*RestMapper`) et la validation syntaxique des entrées (Jakarta Bean Validation : `@NotBlank`, `@NotNull`, `@Past`, `@Size`...). Les invariants métier (format SIV, cohérence des dates...) restent vérifiés par le domaine.
+* [X] Implémenter les mappers DTO <-> Domain (`*RestMapper`) et la validation syntaxique des entrées (Jakarta Bean Validation : `@NotBlank`, `@NotNull`, `@Size`...). Les invariants et règles métier (format SIV, cohérence des dates, dates non futures évaluées avec le `Clock` du domaine...) restent vérifiés par le domaine uniquement.
+* [X] Pas de lecture préalable dans les controllers : un `PUT` transmet directement la demande au port in, qui conserve le statut enregistré (`Contrat.modifierDetails`, `Vehicule.modifierCaracteristiques`).
 
 [REST-03] Gestion globale des erreurs
 * [X] Mapper les exceptions métier du domaine vers des codes HTTP cohérents via `RestExceptionHandler` (réponses au format Problem Details, RFC 9457, avec une propriété `code`) :
-    * 400 : validation Bean Validation (détail par champ dans `erreurs`), JSON illisible, identifiant mal formé, invariant du domaine violé (`IllegalArgumentException`)
+    * 400 : validation Bean Validation (détail par champ dans `erreurs`), JSON illisible, identifiant mal formé, `IllegalArgumentException` levée par le domaine (saisie violant ses règles)
     * 404 : `RessourceIntrouvableException`
-    * 409 : `ClientDejaExistantException`, `PermisDejaUtiliseException`, `VehiculeDejaExistantException`, `ChevauchementLocationException`
+    * 409 : `ClientDejaExistantException`, `PermisDejaUtiliseException`, `VehiculeDejaExistantException`, `ChevauchementLocationException`, `ClientAvecContratsActifsException`, `VehiculeAvecContratsActifsException`
     * 422 : autres `ExceptionMetier` (transitions d'état interdites : `ContratNonModifiableException`, `VehiculeEnPanneException`, `VehiculeEnLocationException`...)
-    * 500 : erreur inattendue, journalisée, message générique sans détail technique
-* [X] Tests `@WebMvcTest` des 3 controllers (use cases mockés) : `mvn -pl adapter-rest -am test`.
+    * 500 : erreur inattendue (y compris une `IllegalArgumentException` levée hors du domaine, ex. par un adapter), journalisée, message générique sans détail technique
+* [X] Tests `@WebMvcTest` des 3 controllers (use cases mockés) et test unitaire de `RestExceptionHandler` : `mvn -pl adapter-rest -am test`.
+* [X] Toute nouvelle exception métier fait échouer `RestExceptionHandlerTest` tant que son statut HTTP n'y est pas déclaré explicitement.
 ---
 
 ### Adapter BDD MongoDB (Port out — Persistance)

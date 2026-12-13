@@ -27,16 +27,19 @@ final class VehiculeRestMapper {
     }
 
     /**
-     * Applique les attributs modifiables sur le véhicule existant : l'immatriculation
-     * et le statut sont conservés, le statut n'évoluant que par les transitions métier.
+     * Construit la demande de modification d'un véhicule identifié par l'URI.
+     * Le statut n'est pas transmis : {@code VehiculeUseCase.update} ne modifie que les caractéristiques
+     * et conserve le statut enregistré.
      */
-    static Vehicule applyUpdate(Vehicule existant, VehiculeUpdateRequest request) {
-        existant.setMarque(request.marque());
-        existant.setModele(request.modele());
-        existant.setMotorisation(request.motorisation());
-        existant.setCouleur(request.couleur());
-        existant.setdateAcquisition(request.dateAcquisition());
-        return existant;
+    static Vehicule toDomain(Immatriculation immatriculation, VehiculeUpdateRequest request) {
+        return new Vehicule(
+                immatriculation,
+                request.marque(),
+                request.modele(),
+                request.motorisation(),
+                request.couleur(),
+                request.dateAcquisition(),
+                null);
     }
 
     static VehiculeResponse toResponse(Vehicule vehicule) {

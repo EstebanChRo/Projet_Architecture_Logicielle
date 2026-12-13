@@ -2,7 +2,6 @@ package com.architecture.rest.vehicule.dto;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.PastOrPresent;
 import jakarta.validation.constraints.Size;
 
 import java.time.LocalDate;
@@ -17,5 +16,5 @@ public record VehiculeUpdateRequest(
         @NotBlank @Size(max = 100) String modele,
         @NotBlank @Size(max = 100) String motorisation,
         @NotBlank @Size(max = 50) String couleur,
-        @NotNull @PastOrPresent LocalDate dateAcquisition) {
+        @NotNull LocalDate dateAcquisition) {
 }

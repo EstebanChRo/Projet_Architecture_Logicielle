@@ -1,5 +1,6 @@
 package com.architecture.rest.vehicule;
 
+import com.architecture.exception.VehiculeAvecContratsActifsException;
 import com.architecture.exception.VehiculeDejaExistantException;
 import com.architecture.exception.VehiculeEnLocationException;
 import com.architecture.model.Immatriculation;
@@ -19,6 +20,8 @@ import java.time.LocalDate;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.endsWith;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -90,23 +93,35 @@ class VehiculeControllerTest {
     }
 
     @Test
-    void update_conserveLeStatut() throws Exception {
-        when(vehiculeUseCase.read(IMMAT)).thenReturn(vehicule(StatutVehicule.EN_LOCATION));
-        when(vehiculeUseCase.update(any())).thenAnswer(invocation -> invocation.getArgument(0));
+    void update_delegueAuPortInEtRenvoieLeStatutEnregistre() throws Exception {
+        Vehicule enregistre = vehicule(StatutVehicule.EN_LOCATION);
+        enregistre.modifierCaracteristiques("Renault", "Clio", "Hybride", "Bleu", LocalDate.of(2022, 3, 1));
+        when(vehiculeUseCase.update(any())).thenReturn(enregistre);
         String body = """
                 {"marque": "Renault", "modele": "Clio", "motorisation": "Hybride",
                  "couleur": "Bleu", "dateAcquisition": "2022-03-01"}
                 """;
 
-        mockMvc.perform(put("/api/v1/vehicules/{immatriculation}", "AB-123-CD").contentType(MediaType.APPLICATION_JSON).content(body))
+        mockMvc.perform(put("/api/v1/vehicules/{immatriculation}", "ab-123-cd").contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.couleur").value("Bleu"))
                 .andExpect(jsonPath("$.statut").value("EN_LOCATION"));
 
         ArgumentCaptor<Vehicule> captor = ArgumentCaptor.forClass(Vehicule.class);
         verify(vehiculeUseCase).update(captor.capture());
+        assertThat(captor.getValue().getImmatriculation()).isEqualTo(IMMAT);
         assertThat(captor.getValue().getMotorisation()).isEqualTo("Hybride");
-        assertThat(captor.getValue().getStatut()).isEqualTo(StatutVehicule.EN_LOCATION);
+        // La conservation du statut est une règle du domaine : l'adapter ne relit pas le véhicule.
+        verify(vehiculeUseCase, never()).read(any());
+    }
+
+    @Test
+    void delete_vehiculeAvecContratsActifs_409() throws Exception {
+        doThrow(new VehiculeAvecContratsActifsException("Contrats actifs")).when(vehiculeUseCase).delete(IMMAT);
+
+        mockMvc.perform(delete("/api/v1/vehicules/{immatriculation}", "AB-123-CD"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("VehiculeAvecContratsActifsException"));
     }
 
     @Test
