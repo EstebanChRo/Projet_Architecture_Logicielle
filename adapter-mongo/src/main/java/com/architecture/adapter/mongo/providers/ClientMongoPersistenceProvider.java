@@ -6,7 +6,10 @@ import com.architecture.adapter.mongo.repositories.ClientMongoRepository;
 import com.architecture.model.Client;
 import com.architecture.model.ClientId;
 import com.architecture.model.NumPermis;
+import com.architecture.exception.ClientDejaExistantException;
+import com.architecture.exception.PermisDejaUtiliseException;
 import com.architecture.port.out.ClientPersistenceProvider;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDate;
@@ -23,8 +26,20 @@ public class ClientMongoPersistenceProvider implements ClientPersistenceProvider
 
     @Override
     public Client save(Client client) {
-        ClientEntity saved = repository.save(ClientEntityMapper.toDocument(client));
-        return ClientEntityMapper.toDomain(saved);
+        try {
+            ClientEntity saved = repository.save(ClientEntityMapper.toDocument(client));
+            return ClientEntityMapper.toDomain(saved);
+        } catch (DuplicateKeyException exception) {
+            if (violatesIndex(exception, "numPermis")) {
+                throw new PermisDejaUtiliseException(
+                        "Le numéro de permis est déjà utilisé", exception);
+            }
+            if (violatesIndex(exception, "identite")) {
+                throw new ClientDejaExistantException(
+                        "Un client avec cette identité existe déjà", exception);
+            }
+            throw exception;
+        }
     }
 
     @Override
@@ -51,5 +66,16 @@ public class ClientMongoPersistenceProvider implements ClientPersistenceProvider
     @Override
     public void deleteById(ClientId id) {
         repository.deleteById(id.toString());
+    }
+
+    private static boolean violatesIndex(DuplicateKeyException exception, String indexName) {
+        String indexMarker = "index: " + indexName;
+        for (Throwable cause = exception; cause != null; cause = cause.getCause()) {
+            String message = cause.getMessage();
+            if (message != null && message.contains(indexMarker)) {
+                return true;
+            }
+        }
+        return false;
     }
 }

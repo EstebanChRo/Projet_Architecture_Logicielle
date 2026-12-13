@@ -15,14 +15,16 @@ import com.architecture.model.NumPermis;
 import com.architecture.model.StatutContrat;
 import com.architecture.model.StatutVehicule;
 import com.architecture.model.Vehicule;
+import com.architecture.exception.VehiculeDejaExistantException;
 import org.junit.jupiter.api.Test;
+import org.springframework.dao.DuplicateKeyException;
 
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
-import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -87,6 +89,36 @@ class MongoPersistenceProviderTest {
         verify(repository).save(any(VehiculeEntity.class));
         verify(repository).findById(IMMATRICULATION);
         verify(repository).deleteById(IMMATRICULATION);
+    }
+
+    @Test
+    void vehiculeProviderUsesInsertForCreateAndSaveForUpdates() {
+        VehiculeMongoRepository repository = mock(VehiculeMongoRepository.class);
+        VehiculeMongoPersistenceProvider provider = new VehiculeMongoPersistenceProvider(repository);
+        VehiculeEntity entity = new VehiculeEntity(
+                IMMATRICULATION, "Renault", "Clio", "Essence", "Noir", "2020-05-06", "DISPONIBLE");
+        Vehicule vehicule = vehicule(entity);
+
+        when(repository.insert(any(VehiculeEntity.class))).thenReturn(entity);
+        when(repository.save(any(VehiculeEntity.class))).thenReturn(entity);
+
+        provider.create(vehicule);
+        provider.save(vehicule);
+
+        verify(repository).insert(any(VehiculeEntity.class));
+        verify(repository).save(any(VehiculeEntity.class));
+    }
+
+    @Test
+    void vehiculeProviderTranslatesDuplicateCreate() {
+        VehiculeMongoRepository repository = mock(VehiculeMongoRepository.class);
+        VehiculeMongoPersistenceProvider provider = new VehiculeMongoPersistenceProvider(repository);
+        Vehicule vehicule = vehicule(new VehiculeEntity(
+                IMMATRICULATION, "Renault", "Clio", "Essence", "Noir", "2020-05-06", "DISPONIBLE"));
+        when(repository.insert(any(VehiculeEntity.class)))
+                .thenThrow(new DuplicateKeyException("duplicate key error index: _id_"));
+
+        assertThrows(VehiculeDejaExistantException.class, () -> provider.create(vehicule));
     }
 
     @Test

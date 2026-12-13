@@ -1,15 +1,26 @@
 package com.architecture.adapter.mongo.entities;
 
 import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.index.CompoundIndex;
+import org.springframework.data.mongodb.core.index.CompoundIndexes;
+import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 @Document(collection = "clients")
+@CompoundIndexes({
+        @CompoundIndex(
+                name = "identite",
+                def = "{'nom': 1, 'prenom': 1, 'dateNaissance': 1}",
+                unique = true,
+                collation = "{'locale': 'fr', 'strength': 2}")
+})
 public class ClientEntity {
     @Id
     private String id;
     private String prenom;
     private String nom;
     private String dateNaissance;
+    @Indexed(name = "numPermis", unique = true)
     private String numPermis;
     private String adresse;
 
