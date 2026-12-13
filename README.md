@@ -9,7 +9,7 @@
 * Model domains réutilisé dans les autres modules
 * Les interfaces des ports in et out
     * (in) : 3 Ports in (ClientUseCase, ContractUseCase, VehiculeUseCase)
-    * (out) : 3 port out BBD (ClientPersistenceProvider, ContratPersistenceProvidern VehiculePersistenceProvider)
+    * (out) : 3 port out BBD (ClientPersistenceProvider, ContratPersistenceProvider, VehiculePersistenceProvider)
     * (out) : 1 port out (VehiculeStatutEventPublisher)
 
 **Adapter REST API (in) :**
@@ -53,7 +53,7 @@
 * [x] Interdire la location/réservation d'un véhicule EN_PANNE.
 
 [DOM-03] Exceptions métier
-* [X] Créer des exceptions explicites non vérifiées sous une classe de base commune (ClientDejaExistantException, PermisDejaUtiliseException, VehiculeDejaExistantException, VehiculeEnPanneException, ChevauchementLocationException, ContratNonModifiableException, RessourceIntrouvableException, ainsi que les erreurs de transition de véhicule).
+* [X] Créer des exceptions explicites non vérifiées sous une classe de base commune (ClientDejaExistantException, PermisDejaUtiliseException, VehiculeDejaExistantException, VehiculeEnPanneException, ChevauchementLocationException, ContratNonModifiableException, RessourceIntrouvableException, ClientAvecContratsActifsException, VehiculeAvecContratsActifsException, ainsi que les erreurs de transition de véhicule).
 
 [DOM-04] Événement métier
 * [X] Définir l'événement VehiculeEnPanneEvent (Immatriculation du véhicule, horodatage, contexte utile) : `com.architecture.event.VehiculeEnPanneEvent(immatriculation, statutPrecedent, dateDeclaration)` ; `statutPrecedent` = EN_LOCATION signale un contrat EN_COURS impacté (`impacteUneLocationEnCours()`).
@@ -63,30 +63,40 @@
 * [X] ClientUseCase (créer, consulter, mettre à jour, supprimer un client) : `create`, `read`, `readAll`, `update`, `delete`.
 * [X] ContractUseCase (créer/réserver, démarrer/activer, clôturer/terminer, annuler, traiter les retards/impacts temporels) : CRUD + `start`, `finish`, `cancel`, `markLateContracts` (passage EN_RETARD), `cancelContractsWithUnreturnedVehicle` (annulation des contrats EN_ATTENTE bloqués par un retard).
 * [X] VehiculeUseCase (ajouter, consulter, mettre à jour, supprimer, déclarer en panne / remettre disponible) : CRUD + `declareDamaged`, `declareRepaired`.
-* [X] Décision : `ContractUseCase.delete` refuse un contrat EN_COURS (sinon on perd le lien entre le client et le véhicule non restitué).
+* [X] Décision : `ContractUseCase.delete` refuse un contrat EN_COURS ou EN_RETARD (sinon on perd le lien entre le client et le véhicule non restitué).
 * [X] Décision : `VehiculeUseCase.declareDamaged` passe le véhicule EN_PANNE puis publie un VehiculeEnPanneEvent via le port out VehiculeStatutEventPublisher (voir DOM-04, DOM-07).
 
 [DOM-06] Services du domaine (implémentations des ports in)
-* [ ] Implémenter ClientService, ContractService, VehiculeService en orchestrant validators, règles métier, ports out et publication d'événements.
-* [ ] Les services sont des classes Java pures : aucune annotation Spring (@Service, @Component, @Autowired), injection par constructeur uniquement. Leur instanciation est faite dans le module application (voir APP-01).
+* [X] Implémenter ClientService, ContractService, VehiculeService en orchestrant validators, règles métier et ports out (les comportements différés sont listés ci-dessous).
+* [X] Les services sont des classes Java pures : aucune annotation Spring (@Service, @Component, @Autowired), injection par constructeur uniquement. Leur instanciation est faite dans le module application (voir APP-01).
 Cas "Véhicule en panne" :
-* [ ] `VehiculeService.declareDamaged` : passer le véhicule EN_PANNE et publier un VehiculeEnPanneEvent via VehiculeStatutEventPublisher.
-* [ ] Lorsqu'un véhicule passe EN_PANNE, annuler automatiquement les contrats associés EN_ATTENTE (et prévoir le traitement/alerte pour un contrat EN_COURS si pertinent).
-Cas "Suppression d'un contrat" :
-* [ ] `ContractService.delete` refuse un contrat EN_COURS (ContratNonModifiableException).
+* [X] `VehiculeService.declareDamaged` : passer le véhicule EN_PANNE et publier un VehiculeEnPanneEvent via VehiculeStatutEventPublisher.
+* [X] Lorsqu'un véhicule passe EN_PANNE, annuler automatiquement les contrats associés EN_ATTENTE. Un contrat EN_COURS reste inchangé ; l'événement signale au listener qu'une location est impactée.
+* [X] `ContractService.finish` accepte un véhicule tombé en panne pendant la location : le contrat passe TERMINE, le véhicule reste EN_PANNE.
+* [X] `VehiculeService.declareRepaired` remet le véhicule EN_LOCATION si un contrat EN_COURS ou EN_RETARD existe, DISPONIBLE sinon.
+Cas "Suppressions" (un contrat est actif s'il est EN_ATTENTE, EN_COURS ou EN_RETARD) :
+* [X] `ContractService.delete` refuse un contrat EN_COURS ou EN_RETARD (ContratNonModifiableException).
+* [X] `ClientService.delete` refuse un client ayant un contrat actif (ClientAvecContratsActifsException).
+* [X] `VehiculeService.delete` refuse un véhicule EN_LOCATION (VehiculeEnLocationException) ou ayant un contrat actif (VehiculeAvecContratsActifsException).
+Cas "Contrôles de dates et de statut" (la date du jour vient du Clock injecté) :
+* [X] `ContractService.create` et `update` refusent une dateDebut antérieure à aujourd'hui.
+* [X] `ContractService.start` n'est possible qu'entre dateDebut et dateFin incluses.
+* [X] La date de naissance d'un client et la date d'acquisition d'un véhicule ne peuvent pas être dans le futur (contrôle fait dans les services, à la création et à la modification).
+* [X] `VehiculeService.create` refuse un véhicule créé EN_LOCATION.
 Cas "Temps qui passe" :
-* [ ] Si la dateFin d'un contrat EN_COURS est dépassée sans restitution, passer le contrat EN_RETARD (`markLateContracts`).
-* [ ] Si ce retard empêche le démarrage d'un contrat suivant (EN_ATTENTE) sur le même véhicule, passer ce contrat suivant ANNULE (`cancelContractsWithUnreturnedVehicle`).
+* [X] Si la dateFin d'un contrat EN_COURS est dépassée sans restitution, passer le contrat EN_RETARD (`markLateContracts`).
+* [X] Si ce retard empêche le démarrage d'un contrat suivant (EN_ATTENTE) sur le même véhicule, passer ce contrat suivant ANNULE (`cancelContractsWithUnreturnedVehicle`) à partir de sa dateDebut. La tolérance est de 0 jour après dateFin.
 
 
 [DOM-07] Ports out
-* [ ] Persistance : ClientPersistenceProvider, ContratPersistenceProvider, VehiculePersistenceProvider.
-* [ ] Événements : VehiculeStatutEventPublisher (publie VehiculeEnPanneEvent, appelé par `VehiculeService.declareDamaged`).
+* [X] Persistance : ClientPersistenceProvider, ContratPersistenceProvider, VehiculePersistenceProvider.
+* [X] ContratPersistenceProvider expose `findByVehiculeId` et `findByStatut` pour ne pas charger tous les contrats.
+* [X] Événements : port VehiculeStatutEventPublisher pour publier VehiculeEnPanneEvent, appelé par `VehiculeService.declareDamaged`.
 ---
 ### Module application (Composition root — assemblage Spring Boot)
 
 [APP-01] Configuration des beans
-* [ ] Créer une classe @Configuration qui déclare ClientService, ContractService et VehiculeService en @Bean, en leur injectant les ports out (ClientPersistenceProvider, ContratPersistenceProvider, VehiculePersistenceProvider, VehiculeStatutEventPublisher).
+* [ ] Créer une classe @Configuration qui déclare ClientService, ContractService et VehiculeService en @Bean, en leur injectant les ports out (ClientPersistenceProvider, ContratPersistenceProvider, VehiculePersistenceProvider, VehiculeStatutEventPublisher). ClientService a aussi besoin de ContratPersistenceProvider et du Clock. Déclarer également les validators.
 * [ ] Exposer chaque service sous son interface in (ClientUseCase, ContractUseCase, VehiculeUseCase) : les adapters in (REST, Listeners, Scheduler) ne dépendent que des ports.
 * [ ] Déclarer un Clock en @Bean et l'injecter dans les services du domaine (tests du temps sans attente réelle).
 
@@ -147,6 +157,6 @@ Cas "Temps qui passe" :
 ---
 
 ## 3. Qualité, Tests & Préparation Soutenance
-* [ ] [QUAL-01] Tests unitaires sur le domain : Tester chaque règle métier et chaque transition d'état sans démarrer MongoDB ni le contexte web (ex. JUnit 5 + mocks des ports out).
+* [ ] [QUAL-01] Tests unitaires sur le domain : Tester chaque règle métier et chaque transition d'état sans démarrer MongoDB ni le contexte web (ex. JUnit 5 + mocks des ports out). En cours : des tests avec fournisseurs en mémoire couvrent déjà les services, validators et modèles.
 * [ ] [QUAL-02] Tests d'intégration sur les adapters : Tester les repositories MongoDB, les endpoints REST et le déclenchement du scheduler/listener.
 * [ ] [QUAL-03] Argumentaire d'architecture : Préparer vos justifications pour la soutenance (pourquoi isoler le domaine, comment gérer le chevauchement de dates et la concurrence sur un véhicule, et comment gérer les cas limites non encore tranchés par le métier).
