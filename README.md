@@ -101,16 +101,48 @@ Cas "Temps qui passe" :
 ### Adapter REST API (Port in — Exposition HTTP)
 
 [REST-01] Controllers
-* [ ] ClientController : endpoints CRUD (création, lecture, mise à jour, suppression).
-* [ ] VehiculeController : endpoints CRUD + action dédiée de déclaration de panne / changement d'état (`declareDamaged`, `declareRepaired`).
-* [ ] ContratController : endpoints de création, consultation, mise à jour/clôture/annulation (`start`, `finish`, `cancel`).
+* [X] ClientController : endpoints CRUD (création, lecture, mise à jour, suppression).
+* [X] VehiculeController : endpoints CRUD + action dédiée de déclaration de panne / changement d'état (`declareDamaged`, `declareRepaired`).
+* [X] ContratController : endpoints de création, consultation, mise à jour/clôture/annulation (`start`, `finish`, `cancel`).
+* [X] Les controllers ne dépendent que des ports in (ClientUseCase, VehiculeUseCase, ContractUseCase), injectés par constructeur.
+
+| Méthode | URI | Port in | Succès |
+|---|---|---|---|
+| GET | `/api/v1/clients` | `ClientUseCase.readAll` | 200 |
+| GET | `/api/v1/clients/{id}` | `ClientUseCase.read` | 200 |
+| POST | `/api/v1/clients` | `ClientUseCase.create` | 201 + `Location` |
+| PUT | `/api/v1/clients/{id}` | `ClientUseCase.update` | 200 |
+| DELETE | `/api/v1/clients/{id}` | `ClientUseCase.delete` | 204 |
+| GET | `/api/v1/vehicules` | `VehiculeUseCase.readAll` | 200 |
+| GET | `/api/v1/vehicules/{immatriculation}` | `VehiculeUseCase.read` | 200 |
+| POST | `/api/v1/vehicules` | `VehiculeUseCase.create` | 201 + `Location` |
+| PUT | `/api/v1/vehicules/{immatriculation}` | `VehiculeUseCase.update` (statut conservé) | 200 |
+| DELETE | `/api/v1/vehicules/{immatriculation}` | `VehiculeUseCase.delete` | 204 |
+| POST | `/api/v1/vehicules/{immatriculation}/panne` | `VehiculeUseCase.declareDamaged` | 200 |
+| POST | `/api/v1/vehicules/{immatriculation}/reparation` | `VehiculeUseCase.declareRepaired` | 200 |
+| GET | `/api/v1/contrats` | `ContractUseCase.readAll` | 200 |
+| GET | `/api/v1/contrats/{id}` | `ContractUseCase.read` | 200 |
+| POST | `/api/v1/contrats` | `ContractUseCase.create` (EN_ATTENTE) | 201 + `Location` |
+| PUT | `/api/v1/contrats/{id}` | `ContractUseCase.update` (statut conservé) | 200 |
+| DELETE | `/api/v1/contrats/{id}` | `ContractUseCase.delete` | 204 |
+| POST | `/api/v1/contrats/{id}/demarrage` | `ContractUseCase.start` | 200 |
+| POST | `/api/v1/contrats/{id}/cloture` | `ContractUseCase.finish` | 200 |
+| POST | `/api/v1/contrats/{id}/annulation` | `ContractUseCase.cancel` | 200 |
+
+Les statuts ne sont jamais saisis par le client de l'API : ils évoluent uniquement via les actions (sous-ressources POST) ou les traitements du domaine (événement panne, scheduler).
 
 [REST-02] DTOs & Mappers
-* [ ] Créer les DTOs de requête et de réponse (ClientRequest/Response, VehiculeRequest/Response, ContratRequest/Response) afin de ne pas exposer directement les modèles du domaine.
-* [ ] Implémenter les mappers DTO <-> Domain (et gérer la validation syntaxique des entrées API).
+* [X] Créer les DTOs de requête et de réponse (records `ClientRequest/Response`, `VehiculeRequest/VehiculeUpdateRequest/Response`, `ContratRequest/Response`) afin de ne pas exposer directement les modèles du domaine.
+* [X] Implémenter les mappers DTO <-> Domain (`*RestMapper`) et la validation syntaxique des entrées (Jakarta Bean Validation : `@NotBlank`, `@NotNull`, `@Past`, `@Size`...). Les invariants métier (format SIV, cohérence des dates...) restent vérifiés par le domaine.
 
 [REST-03] Gestion globale des erreurs
-* [ ] Mapper les exceptions métier du domaine vers des codes HTTP cohérents (400, 404, 409, 422) via un gestionnaire global d'erreurs.
+* [X] Mapper les exceptions métier du domaine vers des codes HTTP cohérents via `RestExceptionHandler` (réponses au format Problem Details, RFC 9457, avec une propriété `code`) :
+    * 400 : validation Bean Validation (détail par champ dans `erreurs`), JSON illisible, identifiant mal formé, invariant du domaine violé (`IllegalArgumentException`)
+    * 404 : `RessourceIntrouvableException`
+    * 409 : `ClientDejaExistantException`, `PermisDejaUtiliseException`, `VehiculeDejaExistantException`, `ChevauchementLocationException`
+    * 422 : autres `ExceptionMetier` (transitions d'état interdites : `ContratNonModifiableException`, `VehiculeEnPanneException`, `VehiculeEnLocationException`...)
+    * 500 : erreur inattendue, journalisée, message générique sans détail technique
+* [X] Tests `@WebMvcTest` des 3 controllers (use cases mockés) : `mvn -pl adapter-rest -am test`.
 ---
 
 ### Adapter BDD MongoDB (Port out — Persistance)
