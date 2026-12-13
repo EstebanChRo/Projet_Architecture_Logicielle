@@ -8,7 +8,6 @@ import com.architecture.exception.RessourceIntrouvableException;
 import com.architecture.exception.VehiculeAvecContratsActifsException;
 import com.architecture.exception.VehiculeEnPanneException;
 import com.architecture.exception.VehiculeEnLocationException;
-import com.architecture.exception.VehiculeEnPanneException;
 import com.architecture.model.Client;
 import com.architecture.model.ClientId;
 import com.architecture.model.ContractId;
@@ -66,6 +65,16 @@ class DomainServicesTest {
 
         assertThrows(VehiculeEnLocationException.class, () -> data.vehicleService().create(vehicle));
         assertEquals(List.of(), data.vehicles.findAll());
+    }
+
+    @Test
+    void vehicleCreateUsesCreateOperation() {
+        TestData data = new TestData();
+        Vehicule vehicle = data.vehicle(StatutVehicule.DISPONIBLE);
+
+        assertEquals(vehicle, data.vehicleService().create(vehicle));
+        assertEquals(1, data.vehicles.createCalls);
+        assertEquals(0, data.vehicles.saveCalls);
     }
 
     @Test
@@ -638,7 +647,15 @@ class DomainServicesTest {
 
         private final class InMemoryVehicleProvider implements VehiculePersistenceProvider {
             private final Map<Immatriculation, Vehicule> values = new HashMap<>();
+            private int createCalls;
             private int saveCalls;
+
+            @Override
+            public Vehicule create(Vehicule vehicule) {
+                createCalls++;
+                values.put(vehicule.getImmatriculation(), vehicule);
+                return vehicule;
+            }
 
             @Override
             public Vehicule save(Vehicule vehicule) {

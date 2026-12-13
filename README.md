@@ -126,12 +126,12 @@ Cas "Temps qui passe" :
 ### Adapter BDD MongoDB (Port out — Persistance)
 
 [MONGO-01] Entities & Mappers
-* [ ] Créer les documents/entities MongoDB (ClientDocument, VehiculeDocument, ContratDocument).
-* [ ] Implémenter les mappers Domain <-> MongoDocument (en veillant à la conversion des dates, statuts et références).
+* [x] Créer les Entitys/entities MongoDB (ClientEntity, VehiculeEntity, ContratEntity).
+* [x] Implémenter les mappers Domain <-> MongoEntity (en veillant à la conversion des dates, statuts et références).
 
 [MONGO-02] Repositories & Providers
-* [ ] Créer les interfaces Spring Data Mongo / repositories dédiés.
-* [ ] Implémenter ClientPersistenceProvider, ContratPersistenceProvider, VehiculePersistenceProvider en traduisant les opérations métier vers la base.
+* [X] Créer les interfaces Spring Data Mongo / repositories dédiés.
+* [X] Implémenter ClientPersistenceProvider, ContratPersistenceProvider, VehiculePersistenceProvider en traduisant les opérations métier vers la base.
 ---
 
 ### Adapter Listeners (Port in — Réception d'événements)

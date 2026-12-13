@@ -60,7 +60,7 @@ public class VehiculeService implements VehiculeUseCase {
         validerDateAcquisition(vehicule.getdateAcquisition());
         validator.validerUniciteImmatriculation(
                 vehicule, persistenceProvider.findByImmatriculation(vehicule.getImmatriculation()));
-        return persistenceProvider.save(vehicule);
+        return persistenceProvider.create(vehicule);
     }
 
     @Override

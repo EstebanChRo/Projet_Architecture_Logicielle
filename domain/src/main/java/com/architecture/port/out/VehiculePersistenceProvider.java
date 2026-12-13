@@ -11,7 +11,10 @@ import java.util.Optional;
  */
 public interface VehiculePersistenceProvider {
 
-    /** Enregistre un nouveau véhicule ou persiste ses modifications. */
+    /** Crée un véhicule et échoue s'il existe déjà. */
+    Vehicule create(Vehicule vehicule);
+
+    /** Persiste les modifications d'un véhicule existant. */
     Vehicule save(Vehicule vehicule);
 
     Optional<Vehicule> findByImmatriculation(Immatriculation immatriculation);
