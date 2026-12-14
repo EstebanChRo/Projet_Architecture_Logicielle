@@ -61,17 +61,17 @@
 
 [DOM-05] Ports in (Use Cases)
 * [X] ClientUseCase (créer, consulter, mettre à jour, supprimer un client) : `create`, `read`, `readAll`, `update`, `delete`.
-* [X] ContractUseCase (créer/réserver, démarrer/activer, clôturer/terminer, annuler, traiter les retards/impacts temporels) : CRUD + `start`, `finish`, `cancel`, `markLateContracts` (passage EN_RETARD), `cancelContractsWithUnreturnedVehicle` (annulation des contrats EN_ATTENTE bloqués par un retard).
+* [X] ContractUseCase (créer/réserver, démarrer/activer, clôturer/terminer, annuler, traiter les retards/impacts temporels) : CRUD + `start`, `finish`, `cancel`, `markLateContracts` (passage EN_RETARD), `cancelContractsWithUnreturnedVehicle` (annulation des contrats EN_ATTENTE bloqués par un retard), `cancelPendingContractsOfDamagedVehicle` (annulation des contrats EN_ATTENTE d'un véhicule en panne, appelée par le listener).
 * [X] VehiculeUseCase (ajouter, consulter, mettre à jour, supprimer, déclarer en panne / remettre disponible) : CRUD + `declareDamaged`, `declareRepaired`.
 * [X] Décision : `ContractUseCase.delete` refuse un contrat EN_COURS ou EN_RETARD (sinon on perd le lien entre le client et le véhicule non restitué).
-* [X] Décision : `VehiculeUseCase.declareDamaged` passe le véhicule EN_PANNE puis publie un VehiculeEnPanneEvent via le port out VehiculeStatutEventPublisher (voir DOM-04, DOM-07).
+* [X] Décision : `VehiculeUseCase.declareDamaged` passe le véhicule EN_PANNE puis publie un VehiculeEnPanneEvent via le port out VehiculeStatutEventPublisher (voir DOM-04, DOM-07). L'annulation des contrats EN_ATTENTE est la réaction à cet événement (LISTENER-01) : le service véhicule ne modifie plus les contrats.
 
 [DOM-06] Services du domaine (implémentations des ports in)
 * [X] Implémenter ClientService, ContractService, VehiculeService en orchestrant validators, règles métier et ports out (les comportements différés sont listés ci-dessous).
 * [X] Les services sont des classes Java pures : aucune annotation Spring (@Service, @Component, @Autowired), injection par constructeur uniquement. Leur instanciation est faite dans le module application (voir APP-01).
 Cas "Véhicule en panne" :
 * [X] `VehiculeService.declareDamaged` : passer le véhicule EN_PANNE et publier un VehiculeEnPanneEvent via VehiculeStatutEventPublisher.
-* [X] Lorsqu'un véhicule passe EN_PANNE, annuler automatiquement les contrats associés EN_ATTENTE. Un contrat EN_COURS reste inchangé ; l'événement signale au listener qu'une location est impactée.
+* [X] Lorsqu'un véhicule passe EN_PANNE, annuler automatiquement les contrats associés EN_ATTENTE : `ContractService.cancelPendingContractsOfDamagedVehicle`, déclenché par le listener à réception de l'événement (idempotent, sans effet si le véhicule n'est plus EN_PANNE). Un contrat EN_COURS reste inchangé ; l'événement signale au listener qu'une location est impactée.
 * [X] `ContractService.finish` accepte un véhicule tombé en panne pendant la location : le contrat passe TERMINE, le véhicule reste EN_PANNE.
 * [X] `VehiculeService.declareRepaired` remet le véhicule EN_LOCATION si un contrat EN_COURS ou EN_RETARD existe, DISPONIBLE sinon.
 Cas "Suppressions" (un contrat est actif s'il est EN_ATTENTE, EN_COURS ou EN_RETARD) :
@@ -137,8 +137,8 @@ Cas "Temps qui passe" :
 ### Adapter Listeners (Port in — Réception d'événements)
 
 [LISTENER-01] Event Listener
-* [ ] Implémenter le listener écoutant les événements de panne véhicule (VehiculeEnPanneEvent reçu via @EventListener sur le bus Spring en mémoire).
-* [ ] Mapper l'événement entrant et déléguer l'action au port in approprié (ContractUseCase / VehiculeUseCase) plutôt que de dupliquer la logique métier dans le listener.
+* [X] Implémenter le listener écoutant les événements de panne véhicule (VehiculeEnPanneEvent reçu via @EventListener sur le bus Spring en mémoire) : `VehiculeEnPanneEventListener`, exécution synchrone.
+* [X] Mapper l'événement entrant et déléguer l'action au port in approprié (ContractUseCase / VehiculeUseCase) plutôt que de dupliquer la logique métier dans le listener : délégation à `ContractUseCase.cancelPendingContractsOfDamagedVehicle`, alerte journalisée si une location EN_COURS est impactée.
 ---
 
 ### Adapter Writer (Port out — Émission d'événements)
