@@ -211,6 +211,24 @@ public class ContractService implements ContractUseCase {
         return contratsAnnules;
     }
 
+    @Override
+    public List<Contrat> cancelPendingContractsOfDamagedVehicle(Immatriculation immatriculation) {
+        Objects.requireNonNull(immatriculation, "L'immatriculation est obligatoire");
+        Vehicule vehicule = trouverVehicule(immatriculation);
+        if (vehicule.getStatut() != StatutVehicule.EN_PANNE) {
+            return List.of();
+        }
+
+        List<Contrat> contratsAnnules = new ArrayList<>();
+        for (Contrat contrat : contratPersistenceProvider.findByVehiculeId(immatriculation)) {
+            if (contrat.getStatutContrat() == StatutContrat.EN_ATTENTE) {
+                contrat.annuler();
+                contratsAnnules.add(contratPersistenceProvider.save(contrat));
+            }
+        }
+        return contratsAnnules;
+    }
+
     private void validerAbsenceChevauchement(Contrat contrat, LocalDate aujourdhui) {
         for (Contrat existant : contratPersistenceProvider.findByVehiculeId(contrat.getVehiculeId())) {
             validator.validerAbsenceChevauchement(contrat, existant, aujourdhui);

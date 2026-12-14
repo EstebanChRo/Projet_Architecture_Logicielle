@@ -7,6 +7,7 @@ import com.architecture.exception.VehiculeDejaEnLocationException;
 import com.architecture.exception.VehiculeEnPanneException;
 import com.architecture.model.Contrat;
 import com.architecture.model.ContractId;
+import com.architecture.model.Immatriculation;
 
 import java.util.List;
 
@@ -97,4 +98,16 @@ public interface ContractUseCase {
      * @return les contrats annulés lors de cet appel
      */
     List<Contrat> cancelContractsWithUnreturnedVehicle();
+
+    /**
+     * Annule les contrats EN_ATTENTE d'un véhicule déclaré en panne : ils ne pourront pas démarrer.
+     * Les contrats EN_COURS ou EN_RETARD restent inchangés (le client a toujours le véhicule).
+     * Si le véhicule n'est plus EN_PANNE (réparé entre-temps), aucun contrat n'est annulé.
+     * L'opération est idempotente : la relancer ne modifie pas des contrats déjà annulés.
+     *
+     * @param immatriculation véhicule déclaré en panne
+     * @return les contrats annulés lors de cet appel
+     * @throws RessourceIntrouvableException si aucun véhicule ne correspond à l'immatriculation
+     */
+    List<Contrat> cancelPendingContractsOfDamagedVehicle(Immatriculation immatriculation);
 }
