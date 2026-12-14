@@ -1,0 +1,10 @@
+**/target/
+.git/
+.idea/
+*.iml
+*.pdf
+*.output
+Dockerfile
+compose.yaml
+README.md
+**/README.md

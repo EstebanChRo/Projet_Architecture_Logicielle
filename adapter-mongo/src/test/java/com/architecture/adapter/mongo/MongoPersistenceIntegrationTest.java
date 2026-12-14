@@ -32,7 +32,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 @DataMongoTest(properties = "spring.data.mongodb.auto-index-creation=true")
 @Import({ClientMongoPersistenceProvider.class, VehiculeMongoPersistenceProvider.class})
-@Testcontainers
+@Testcontainers(disabledWithoutDocker = true)
 class MongoPersistenceIntegrationTest {
     private static final LocalDate DATE_NAISSANCE = LocalDate.of(1990, 2, 3);
 
