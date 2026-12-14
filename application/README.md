@@ -35,10 +35,11 @@ docker compose logs -f application
 docker compose down              # arrêt ; ajouter -v pour effacer aussi les données MongoDB
 ```
 
-**En développement** (MongoDB en conteneur, application depuis Maven ou l'IDE) :
+**En développement** (MongoDB en conteneur, application depuis Maven ou l'IDE) : MongoDB n'étant pas
+exposé par défaut, la surcharge `compose.dev.yaml` le publie, uniquement sur `127.0.0.1` :
 
 ```bash
-docker compose up -d mongodb
+docker compose -f compose.yaml -f compose.dev.yaml up -d mongodb
 mvn -pl application -am spring-boot:run
 ```
 
@@ -65,6 +66,10 @@ avec `springdoc.api-docs.enabled=false`).
   besoin de Docker et s'exécutent avec `mvn test`.
 - `compose.yaml` attend que MongoDB réponde (healthcheck) avant de démarrer l'application, et lui passe
   `MONGODB_URI=mongodb://mongodb:27017/location`.
+- **Isolation réseau** : MongoDB n'a aucun port publié. Il est uniquement sur le réseau `backend`, déclaré
+  `internal: true` (pas d'accès vers l'extérieur), partagé avec l'application. L'application est aussi sur le
+  réseau `frontend`, qui permet de publier l'API sur le port 8080. Seule l'API est donc accessible depuis
+  l'hôte. La surcharge `compose.dev.yaml` (développement uniquement) publie MongoDB sur `127.0.0.1:27017`.
 
 ## Tests
 

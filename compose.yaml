@@ -1,12 +1,18 @@
 # Lance l'application complète : docker compose up -d --build
-# MongoDB seul (pour lancer l'application depuis l'IDE ou Maven) : docker compose up -d mongodb
+#
+# Réseaux :
+#   - backend  : réseau interne (internal: true) partagé uniquement par l'application et MongoDB.
+#                MongoDB n'a aucun port publié et ce réseau n'a pas d'accès vers l'extérieur.
+#   - frontend : réseau de l'application, utilisé pour publier l'API sur le port 8080 de l'hôte.
+#
+# Développement (application lancée depuis Maven ou l'IDE, hors conteneur) : voir compose.dev.yaml.
 services:
   mongodb:
     image: mongo:7.0
-    ports:
-      - "27017:27017"
     volumes:
       - mongo-data:/data/db
+    networks:
+      - backend
     healthcheck:
       test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
       interval: 5s
@@ -23,7 +29,15 @@ services:
       MONGODB_URI: mongodb://mongodb:27017/location
     ports:
       - "8080:8080"
+    networks:
+      - backend
+      - frontend
     restart: unless-stopped
+
+networks:
+  backend:
+    internal: true
+  frontend:
 
 volumes:
   mongo-data:

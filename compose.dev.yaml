@@ -1,0 +1,14 @@
+# Développement uniquement : expose MongoDB sur la boucle locale (127.0.0.1) pour une application
+# lancée hors conteneur (mvn spring-boot:run, IDE). Ne pas utiliser en dehors d'un poste de développement.
+#
+#   docker compose -f compose.yaml -f compose.dev.yaml up -d mongodb
+services:
+  mongodb:
+    ports:
+      - "127.0.0.1:27017:27017"
+    networks:
+      - backend
+      - dev
+
+networks:
+  dev:

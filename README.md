@@ -3,7 +3,7 @@
 ## Lancer le projet
 
 ```bash
-docker compose up -d --build     # MongoDB + application (image construite par le Dockerfile)
+docker compose up -d --build     # MongoDB (non exposé, réseau interne) + application (image construite par le Dockerfile)
 ```
 
 API : `http://localhost:8080/api/v1/{clients,vehicules,contrats}`. Documentation interactive (Swagger UI) : `http://localhost:8080/swagger-ui.html` ; description OpenAPI 3.1 : `http://localhost:8080/v3/api-docs` (`.yaml` pour le format YAML). Détails (mode développement, configuration,
