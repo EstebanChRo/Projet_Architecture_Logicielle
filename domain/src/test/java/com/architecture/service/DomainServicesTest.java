@@ -258,6 +258,34 @@ class DomainServicesTest {
     }
 
     @Test
+    void contractCreateAndUpdateLockTheBookedVehicleBeforeCheckingOverlaps() {
+        TestData data = new TestData();
+        Client client = data.client(ClientId.generate(), "Alice", "Martin", "AB123");
+        data.clients.save(client);
+        Vehicule first = data.vehicle(StatutVehicule.DISPONIBLE);
+        Vehicule second = data.vehicle(new Immatriculation("XY-987-ZT"), StatutVehicule.DISPONIBLE, "Modèle");
+        data.vehicles.save(first);
+        data.vehicles.save(second);
+
+        Contrat created = data.contractService().create(data.contract(
+                "input", first.getImmatriculation(), StatutContrat.EN_ATTENTE,
+                LocalDate.of(2026, 3, 20), LocalDate.of(2026, 3, 22), client.getId()));
+        assertEquals(List.of(first.getImmatriculation()), data.vehicles.locks);
+        assertEquals(List.of(0), data.vehicles.contractsSavedWhenLocked);
+
+        Contrat movedToSecondVehicle = new Contrat(created.getId(), client.getId(), second.getImmatriculation(),
+                LocalDate.of(2026, 3, 20), LocalDate.of(2026, 3, 22), StatutContrat.EN_ATTENTE);
+        data.contractService().update(movedToSecondVehicle);
+        assertEquals(List.of(first.getImmatriculation(), second.getImmatriculation()), data.vehicles.locks);
+
+        Contrat overlapping = data.contract(
+                "overlap", second.getImmatriculation(), StatutContrat.EN_ATTENTE,
+                LocalDate.of(2026, 3, 21), LocalDate.of(2026, 3, 23), client.getId());
+        assertThrows(ChevauchementLocationException.class, () -> data.contractService().create(overlapping));
+        assertEquals(second.getImmatriculation(), data.vehicles.locks.getLast());
+    }
+
+    @Test
     void contractCreateAndUpdateRejectStartDatesBeforeInjectedClockDate() {
         TestData data = new TestData();
         Client client = data.client(ClientId.generate(), "Alice", "Martin", "AB123");
@@ -746,8 +774,19 @@ class DomainServicesTest {
 
         private final class InMemoryVehicleProvider implements VehiculePersistenceProvider {
             private final Map<Immatriculation, Vehicule> values = new HashMap<>();
+            private final List<Immatriculation> locks = new ArrayList<>();
+            private final List<Integer> contractsSavedWhenLocked = new ArrayList<>();
             private int createCalls;
             private int saveCalls;
+
+            @Override
+            public void verrouillerPourReservation(Immatriculation immatriculation) {
+                if (!values.containsKey(immatriculation)) {
+                    throw new RessourceIntrouvableException("Véhicule introuvable : " + immatriculation);
+                }
+                locks.add(immatriculation);
+                contractsSavedWhenLocked.add(contracts.saveCalls);
+            }
 
             @Override
             public Vehicule create(Vehicule vehicule) {
