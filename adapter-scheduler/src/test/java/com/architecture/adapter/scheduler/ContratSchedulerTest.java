@@ -21,9 +21,10 @@ class ContratSchedulerTest {
     private ContractUseCase contractUseCase;
 
     @Test
-    void marksLateContractsBeforeCancellingContractsWithUnreturnedVehicle() {
+    void marksLateContractsBeforeCancellingContractsWithUnreturnedVehicleThenRunsSafetyNet() {
         when(contractUseCase.markLateContracts()).thenReturn(List.of());
         when(contractUseCase.cancelContractsWithUnreturnedVehicle()).thenReturn(List.of());
+        when(contractUseCase.cancelPendingContractsOfDamagedVehicles()).thenReturn(List.of());
         ContratScheduler scheduler = new ContratScheduler(contractUseCase);
 
         scheduler.traiterContrats();
@@ -31,17 +32,20 @@ class ContratSchedulerTest {
         InOrder inOrder = inOrder(contractUseCase);
         inOrder.verify(contractUseCase).markLateContracts();
         inOrder.verify(contractUseCase).cancelContractsWithUnreturnedVehicle();
+        inOrder.verify(contractUseCase).cancelPendingContractsOfDamagedVehicles();
         verifyNoMoreInteractions(contractUseCase);
     }
 
     @Test
-    void skipsCancellationWhenMarkingLateContractsFails() {
+    void skipsCancellationButStillRunsSafetyNetWhenMarkingLateContractsFails() {
         when(contractUseCase.markLateContracts()).thenThrow(new IllegalStateException("Échec du domaine"));
+        when(contractUseCase.cancelPendingContractsOfDamagedVehicles()).thenReturn(List.of());
         ContratScheduler scheduler = new ContratScheduler(contractUseCase);
 
         scheduler.traiterContrats();
 
         verify(contractUseCase).markLateContracts();
+        verify(contractUseCase).cancelPendingContractsOfDamagedVehicles();
         verifyNoMoreInteractions(contractUseCase);
     }
 
@@ -50,12 +54,30 @@ class ContratSchedulerTest {
         when(contractUseCase.markLateContracts()).thenReturn(List.of());
         when(contractUseCase.cancelContractsWithUnreturnedVehicle())
                 .thenThrow(new IllegalStateException("Échec du domaine"));
+        when(contractUseCase.cancelPendingContractsOfDamagedVehicles()).thenReturn(List.of());
         ContratScheduler scheduler = new ContratScheduler(contractUseCase);
 
         scheduler.traiterContrats();
 
         verify(contractUseCase).markLateContracts();
         verify(contractUseCase).cancelContractsWithUnreturnedVehicle();
+        verify(contractUseCase).cancelPendingContractsOfDamagedVehicles();
+        verifyNoMoreInteractions(contractUseCase);
+    }
+
+    @Test
+    void doesNotPropagateSafetyNetFailure() {
+        when(contractUseCase.markLateContracts()).thenReturn(List.of());
+        when(contractUseCase.cancelContractsWithUnreturnedVehicle()).thenReturn(List.of());
+        when(contractUseCase.cancelPendingContractsOfDamagedVehicles())
+                .thenThrow(new IllegalStateException("Échec du domaine"));
+        ContratScheduler scheduler = new ContratScheduler(contractUseCase);
+
+        scheduler.traiterContrats();
+
+        verify(contractUseCase).markLateContracts();
+        verify(contractUseCase).cancelContractsWithUnreturnedVehicle();
+        verify(contractUseCase).cancelPendingContractsOfDamagedVehicles();
         verifyNoMoreInteractions(contractUseCase);
     }
 
@@ -65,14 +87,15 @@ class ContratSchedulerTest {
                 .thenThrow(new IllegalStateException("Échec du domaine"))
                 .thenReturn(List.of());
         when(contractUseCase.cancelContractsWithUnreturnedVehicle()).thenReturn(List.of());
+        when(contractUseCase.cancelPendingContractsOfDamagedVehicles()).thenReturn(List.of());
         ContratScheduler scheduler = new ContratScheduler(contractUseCase);
 
         scheduler.traiterContrats();
         scheduler.traiterContrats();
 
-        InOrder inOrder = inOrder(contractUseCase);
-        inOrder.verify(contractUseCase, times(2)).markLateContracts();
-        inOrder.verify(contractUseCase).cancelContractsWithUnreturnedVehicle();
+        verify(contractUseCase, times(2)).markLateContracts();
+        verify(contractUseCase).cancelContractsWithUnreturnedVehicle();
+        verify(contractUseCase, times(2)).cancelPendingContractsOfDamagedVehicles();
         verifyNoMoreInteractions(contractUseCase);
     }
 }

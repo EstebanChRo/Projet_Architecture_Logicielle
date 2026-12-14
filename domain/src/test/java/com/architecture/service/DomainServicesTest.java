@@ -42,6 +42,7 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class DomainServicesTest {
     private static final Clock CLOCK = Clock.fixed(
@@ -616,6 +617,43 @@ class DomainServicesTest {
 
         assertThrows(RessourceIntrouvableException.class, () -> data.contractService()
                 .cancelPendingContractsOfDamagedVehicle(new Immatriculation("AB-123-CD")));
+    }
+
+    @Test
+    void cancelPendingContractsOfDamagedVehiclesCatchesUpOnlyPendingContractsOfDamagedVehicles() {
+        TestData data = new TestData();
+        Vehicule damaged = data.vehicle(StatutVehicule.EN_PANNE);
+        Vehicule available = data.vehicle(new Immatriculation("XY-987-ZT"), StatutVehicule.DISPONIBLE, "Modèle");
+        data.vehicles.save(damaged);
+        data.vehicles.save(available);
+        Contrat pendingOfDamaged = data.contract(
+                "sweep-pending-damaged", damaged.getImmatriculation(), StatutContrat.EN_ATTENTE,
+                LocalDate.of(2026, 3, 20), LocalDate.of(2026, 3, 25));
+        Contrat otherPendingOfDamaged = data.contract(
+                "sweep-other-pending-damaged", damaged.getImmatriculation(), StatutContrat.EN_ATTENTE,
+                LocalDate.of(2026, 4, 1), LocalDate.of(2026, 4, 5));
+        Contrat runningOfDamaged = data.contract(
+                "sweep-running-damaged", damaged.getImmatriculation(), StatutContrat.EN_COURS,
+                LocalDate.of(2026, 3, 10), LocalDate.of(2026, 3, 18));
+        Contrat pendingOfAvailable = data.contract(
+                "sweep-pending-available", available.getImmatriculation(), StatutContrat.EN_ATTENTE,
+                LocalDate.of(2026, 3, 20), LocalDate.of(2026, 3, 25));
+        Contrat pendingOfUnknownVehicle = data.contract(
+                "sweep-pending-unknown", new Immatriculation("GH-456-JK"), StatutContrat.EN_ATTENTE,
+                LocalDate.of(2026, 3, 20), LocalDate.of(2026, 3, 25));
+        List.of(pendingOfDamaged, otherPendingOfDamaged, runningOfDamaged, pendingOfAvailable,
+                pendingOfUnknownVehicle).forEach(data.contracts::save);
+
+        List<Contrat> cancelled = data.contractService().cancelPendingContractsOfDamagedVehicles();
+
+        assertEquals(2, cancelled.size());
+        assertTrue(cancelled.containsAll(List.of(pendingOfDamaged, otherPendingOfDamaged)));
+        assertEquals(StatutContrat.ANNULE, pendingOfDamaged.getStatutContrat());
+        assertEquals(StatutContrat.ANNULE, otherPendingOfDamaged.getStatutContrat());
+        assertEquals(StatutContrat.EN_COURS, runningOfDamaged.getStatutContrat());
+        assertEquals(StatutContrat.EN_ATTENTE, pendingOfAvailable.getStatutContrat());
+        assertEquals(StatutContrat.EN_ATTENTE, pendingOfUnknownVehicle.getStatutContrat());
+        assertEquals(List.of(), data.contractService().cancelPendingContractsOfDamagedVehicles());
     }
 
     private static final class TestData {
