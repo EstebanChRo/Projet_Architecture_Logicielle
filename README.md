@@ -97,17 +97,17 @@ Cas "Temps qui passe" :
 ### Module application (Composition root — assemblage Spring Boot)
 
 [APP-01] Configuration des beans
-* [ ] Créer une classe @Configuration qui déclare ClientService, ContractService et VehiculeService en @Bean, en leur injectant les ports out (ClientPersistenceProvider, ContratPersistenceProvider, VehiculePersistenceProvider, VehiculeStatutEventPublisher). ClientService a aussi besoin de ContratPersistenceProvider et du Clock. Déclarer également les validators.
-* [ ] Exposer chaque service sous son interface in (ClientUseCase, ContractUseCase, VehiculeUseCase) : les adapters in (REST, Listeners, Scheduler) ne dépendent que des ports.
-* [ ] Déclarer un Clock en @Bean et l'injecter dans les services du domaine (tests du temps sans attente réelle).
+* [X] Créer une classe @Configuration qui déclare ClientService, ContractService et VehiculeService en @Bean, en leur injectant les ports out (ClientPersistenceProvider, ContratPersistenceProvider, VehiculePersistenceProvider, VehiculeStatutEventPublisher). ClientService a aussi besoin de ContratPersistenceProvider et du Clock. Déclarer également les validators : `DomainConfiguration`.
+* [X] Exposer chaque service sous son interface in (ClientUseCase, ContractUseCase, VehiculeUseCase) : les adapters in (REST, Listeners, Scheduler) ne dépendent que des ports. Les méthodes @Bean renvoient le type du port in.
+* [X] Déclarer un Clock en @Bean et l'injecter dans les services du domaine (tests du temps sans attente réelle). Fuseau explicite configurable (`location.fuseau-horaire`, défaut Europe/Paris).
 
 [APP-02] Point d'entrée & configuration
-* [ ] Classe main annotée @SpringBootApplication : scan des adapters (controllers, listeners, scheduler, providers) et activation de @EnableScheduling.
-* [ ] application.yml : URI MongoDB, fréquence X du scheduler et autres paramètres techniques.
+* [X] Classe main annotée @SpringBootApplication : scan des adapters (controllers, listeners, scheduler, providers) et activation de @EnableScheduling : `LocationApplication` (package racine `com.architecture`) et `SchedulingConfiguration` (désactivable par `scheduler.actif=false`).
+* [X] application.yml : URI MongoDB (`MONGODB_URI`), fréquence X du scheduler et autres paramètres techniques. MongoDB local : `docker compose up -d` (`compose.yaml`).
 
 [APP-03] Règles de dépendance
-* [ ] domain ne dépend de rien ; chaque adapter ne dépend que de domain (jamais d'un autre adapter) ; seul application dépend de domain et de tous les adapters. Le faire respecter par la structure des modules Maven/Gradle (ArchUnit en option).
-* [ ] Ajouter un test de démarrage du contexte Spring (@SpringBootTest) qui vérifie que tous les ports sont bien câblés.
+* [X] domain ne dépend de rien ; chaque adapter ne dépend que de domain (jamais d'un autre adapter) ; seul application dépend de domain et de tous les adapters. Le faire respecter par la structure des modules Maven/Gradle (ArchUnit en option) : structure Maven + `ArchitectureTest` (ArchUnit), qui vérifie aussi que les adapters passent par les ports et jamais par les services concrets.
+* [X] Ajouter un test de démarrage du contexte Spring (@SpringBootTest) qui vérifie que tous les ports sont bien câblés : `ApplicationWiringTest`, plus `VehiculeEnPanneFlowTest` (chaîne panne → writer → listener dans le vrai contexte) et `LocationApplicationEndToEndTest` (REST + MongoDB via Testcontainers, ignoré sans Docker).
 
 ### Adapter REST API (Port in — Exposition HTTP)
 
