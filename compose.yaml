@@ -7,17 +7,28 @@
 #
 # Développement (application lancée depuis Maven ou l'IDE, hors conteneur) : voir compose.dev.yaml.
 services:
+  # Replica set à un seul nœud : les transactions MongoDB (réservation, démarrage et clôture des
+  # contrats) n'existent pas sur un serveur autonome. Le healthcheck initialise le replica set au
+  # premier démarrage, puis attend que le nœud soit primaire (accepte les écritures).
   mongodb:
     image: mongo:7.0
+    command: ["--replSet", "rs0", "--bind_ip_all"]
     volumes:
       - mongo-data:/data/db
     networks:
       - backend
     healthcheck:
-      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      test:
+        - CMD
+        - mongosh
+        - --quiet
+        - --eval
+        - >-
+          try { rs.status() } catch (e) { rs.initiate({_id: 'rs0', members: [{_id: 0, host: 'mongodb:27017'}]}) };
+          quit(db.hello().isWritablePrimary ? 0 : 1)
       interval: 5s
-      timeout: 5s
-      retries: 10
+      timeout: 10s
+      retries: 20
 
   application:
     build: .
@@ -26,7 +37,7 @@ services:
       mongodb:
         condition: service_healthy
     environment:
-      MONGODB_URI: mongodb://mongodb:27017/location
+      MONGODB_URI: mongodb://mongodb:27017/location?replicaSet=rs0
     ports:
       - "8080:8080"
     networks:

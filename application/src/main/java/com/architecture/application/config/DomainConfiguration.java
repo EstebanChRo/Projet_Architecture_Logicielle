@@ -1,5 +1,7 @@
 package com.architecture.application.config;
 
+import com.architecture.application.transaction.ExecuteurTransactionnel;
+import com.architecture.application.transaction.TransactionalContractUseCase;
 import com.architecture.port.in.ClientUseCase;
 import com.architecture.port.in.ContractUseCase;
 import com.architecture.port.in.VehiculeUseCase;
@@ -28,6 +30,9 @@ import java.time.ZoneId;
  * Chaque service est exposé uniquement sous son port in : les adapters in (REST, listener,
  * scheduler) ne peuvent injecter que {@link ClientUseCase}, {@link ContractUseCase} et
  * {@link VehiculeUseCase}, jamais l'implémentation concrète.
+ * <p>
+ * {@link ContractUseCase} est enveloppé dans {@link TransactionalContractUseCase} : la frontière
+ * transactionnelle reste hors du domaine.
  */
 @Configuration(proxyBeanMethods = false)
 public class DomainConfiguration {
@@ -83,8 +88,10 @@ public class DomainConfiguration {
             ClientPersistenceProvider clientPersistenceProvider,
             VehiculePersistenceProvider vehiculePersistenceProvider,
             ContratValidator contratValidator,
-            Clock clock) {
-        return new ContractService(contratPersistenceProvider, clientPersistenceProvider,
+            Clock clock,
+            ExecuteurTransactionnel executeurTransactionnel) {
+        ContractService service = new ContractService(contratPersistenceProvider, clientPersistenceProvider,
                 vehiculePersistenceProvider, contratValidator, clock);
+        return new TransactionalContractUseCase(service, executeurTransactionnel);
     }
 }

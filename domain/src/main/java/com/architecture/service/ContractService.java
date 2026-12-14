@@ -70,6 +70,7 @@ public class ContractService implements ContractUseCase {
                 contrat.getDateFin(),
                 StatutContrat.EN_ATTENTE);
         validator.validerCreation(nouveauContrat, vehicule, Optional.empty(), aujourdhui);
+        vehiculePersistenceProvider.verrouillerPourReservation(nouveauContrat.getVehiculeId());
         validerAbsenceChevauchement(nouveauContrat, aujourdhui);
         return contratPersistenceProvider.save(nouveauContrat);
     }
@@ -102,6 +103,7 @@ public class ContractService implements ContractUseCase {
                 contrat.getDateDebut(),
                 contrat.getDateFin());
         validator.validerCreation(contratModifie, vehicule, Optional.empty(), aujourdhui);
+        vehiculePersistenceProvider.verrouillerPourReservation(contratModifie.getVehiculeId());
         validerAbsenceChevauchement(contratModifie, aujourdhui);
         return contratPersistenceProvider.save(contratModifie);
     }
