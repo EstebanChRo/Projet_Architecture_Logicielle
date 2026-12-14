@@ -14,13 +14,27 @@
     <name>Adapter Writer</name>
 
     <dependencies>
+        <!-- Dépendances internes : uniquement le domaine (jamais un autre adapter) -->
         <dependency>
             <groupId>com.architecture</groupId>
             <artifactId>domain</artifactId>
         </dependency>
+
+        <!-- Dépendances externes -->
         <dependency>
             <groupId>org.springframework</groupId>
             <artifactId>spring-context</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.slf4j</groupId>
+            <artifactId>slf4j-api</artifactId>
+        </dependency>
+
+        <!-- Dépendances de test -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
         </dependency>
     </dependencies>
 </project>

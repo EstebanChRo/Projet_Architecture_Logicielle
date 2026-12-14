@@ -178,8 +178,8 @@ Les statuts ne sont jamais saisis par le client de l'API : ils évoluent uniquem
 ### Adapter Writer (Port out — Émission d'événements)
 [WRITER-01] Event Publisher
 
-* [ ] Implémenter VehiculeStatutEventPublisher (publication via l'ApplicationEventPublisher de Spring : bus d'événements en mémoire, sans broker externe).
-* [ ] Aucune sérialisation (bus en mémoire) : gérer la journalisation et les erreurs levées par les listeners (exécution synchrone par défaut : une exception remonte à l'émetteur ; @Async en option).
+* [X] Implémenter VehiculeStatutEventPublisher (publication via l'ApplicationEventPublisher de Spring : bus d'événements en mémoire, sans broker externe) : `VehiculeStatutSpringEventPublisher`, qui publie le record du domaine tel quel.
+* [X] Aucune sérialisation (bus en mémoire) : gérer la journalisation et les erreurs levées par les listeners (exécution synchrone par défaut : une exception remonte à l'émetteur ; @Async en option). Choix : synchrone, l'exception d'un listener est journalisée avec le contexte de l'événement puis relancée sans être enveloppée.
 ---
 
 ### Adapter Scheduler (Port in — Tâches planifiées)
