@@ -178,8 +178,8 @@ Les statuts ne sont jamais saisis par le client de l'API : ils évoluent uniquem
 ### Adapter Writer (Port out — Émission d'événements)
 [WRITER-01] Event Publisher
 
-* [ ] Implémenter VehiculeStatutEventPublisher (publication via l'ApplicationEventPublisher de Spring : bus d'événements en mémoire, sans broker externe).
-* [ ] Aucune sérialisation (bus en mémoire) : gérer la journalisation et les erreurs levées par les listeners (exécution synchrone par défaut : une exception remonte à l'émetteur ; @Async en option).
+* [X] Implémenter VehiculeStatutEventPublisher (publication via l'ApplicationEventPublisher de Spring : bus d'événements en mémoire, sans broker externe) : `VehiculeStatutSpringEventPublisher`, qui publie le record du domaine tel quel.
+* [X] Aucune sérialisation (bus en mémoire) : gérer la journalisation et les erreurs levées par les listeners (exécution synchrone par défaut : une exception remonte à l'émetteur ; @Async en option). Choix : synchrone, l'exception d'un listener est journalisée avec le contexte de l'événement puis relancée sans être enveloppée.
 ---
 
 ### Adapter Scheduler (Port in — Tâches planifiées)
@@ -188,6 +188,7 @@ Les statuts ne sont jamais saisis par le client de l'API : ils évoluent uniquem
 * [ ] Configurer une exécution périodique toutes les X minutes (paramétrable via configuration).
 * [ ] Appeler le port in (ContractUseCase) pour détecter les contrats dépassant dateFin (EN_RETARD, `markLateContracts`) puis annuler les contrats suivants incompatibles (ANNULE, `cancelContractsWithUnreturnedVehicle`), dans cet ordre.
 * [ ] Garantir l'idempotence (relancer le scheduler plusieurs fois ne doit pas corrompre les états ni déclencher d'effets de bord indésirables).
+* [ ] Filet de sécurité "Véhicule en panne" : annuler les contrats EN_ATTENTE des véhicules EN_PANNE (nouvelle méthode de ContractUseCase couvrant tous les véhicules en panne, ou `cancelPendingContractsOfDamagedVehicle` par véhicule). Sans transaction MongoDB, si le listener échoue, le véhicule reste EN_PANNE mais ses contrats EN_ATTENTE ne sont pas annulés, et `declareDamaged` ne republie pas l'événement (retour anticipé si le véhicule est déjà EN_PANNE).
 ---
 
 ## 3. Qualité, Tests & Préparation Soutenance
