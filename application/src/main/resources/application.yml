@@ -8,6 +8,13 @@ spring:
       # Crée les index uniques (client, permis, immatriculation) au démarrage.
       auto-index-creation: true
 
+# Documentation de l'API : /v3/api-docs (OpenAPI 3.1) et /swagger-ui.html
+springdoc:
+  default-produces-media-type: application/json
+  swagger-ui:
+    operations-sorter: method
+    tags-sorter: alpha
+
 location:
   # Fuseau de l'horloge du domaine : il détermine la « date du jour » des règles métier.
   fuseau-horaire: Europe/Paris

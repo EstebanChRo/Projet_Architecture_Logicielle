@@ -23,6 +23,7 @@ qui dépend de tous les autres ; il ne contient aucune règle métier.
 | `location.fuseau-horaire` | `Europe/Paris` | Fuseau du `Clock` : fixe la « date du jour » des règles métier, indépendamment du serveur |
 | `scheduler.actif` | `true` | Active le scheduler (à désactiver sur les instances secondaires : il ne se coordonne pas entre instances) |
 | `scheduler.contrats.intervalle` | `PT5M` | Intervalle du traitement planifié (ISO-8601) |
+| `springdoc.default-produces-media-type` | `application/json` | Type de contenu des réponses dans la documentation OpenAPI |
 
 ## Lancer l'application
 
@@ -42,6 +43,14 @@ mvn -pl application -am spring-boot:run
 ```
 
 L'API est servie sur `http://localhost:8080/api/v1/...` (clients, vehicules, contrats).
+
+Documentation de l'API (springdoc-openapi, dépendance de `adapter-rest`) :
+- Swagger UI : `http://localhost:8080/swagger-ui.html` (essai des requêtes depuis le navigateur)
+- OpenAPI 3.1 : `http://localhost:8080/v3/api-docs` (JSON) ou `/v3/api-docs.yaml` (YAML), importable dans
+  Postman, Insomnia ou un générateur de client.
+
+En production, l'interface peut être désactivée avec `springdoc.swagger-ui.enabled=false` (et la description
+avec `springdoc.api-docs.enabled=false`).
 
 ### Image Docker
 

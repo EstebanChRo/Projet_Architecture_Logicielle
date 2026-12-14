@@ -19,6 +19,8 @@
         <!-- Surcharge la version gérée par Spring Boot 3.4.1 (1.20.4), incompatible avec Docker 29+
              (API Docker minimale 1.40). Le BOM Testcontainers est importé avant celui de Spring Boot. -->
         <testcontainers.version>1.21.4</testcontainers.version>
+        <!-- 2.8.8 : dernière version alignée sur Spring Boot 3.4 (2.8.9+ cible Boot 3.5, 3.x cible Boot 4). -->
+        <springdoc.version>2.8.8</springdoc.version>
     </properties>
 
     <modules>
@@ -46,6 +48,12 @@
                 <version>${spring-boot.version}</version>
                 <type>pom</type>
                 <scope>import</scope>
+            </dependency>
+
+            <dependency>
+                <groupId>org.springdoc</groupId>
+                <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+                <version>${springdoc.version}</version>
             </dependency>
 
             <!-- Modules internes -->
