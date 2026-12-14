@@ -42,10 +42,11 @@ public interface VehiculeUseCase {
 
     /**
      * Déclare un véhicule en panne : il passe EN_PANNE et ne peut plus être loué,
-     * les contrats associés EN_ATTENTE sont annulés, puis un événement VehiculeEnPanneEvent
-     * est publié (port out VehiculeStatutEventPublisher). Un contrat EN_COURS reste inchangé ;
-     * l'événement signale si une location est impactée. La déclaration est idempotente si le
-     * véhicule est déjà EN_PANNE.
+     * puis un événement VehiculeEnPanneEvent est publié (port out VehiculeStatutEventPublisher).
+     * L'annulation des contrats associés EN_ATTENTE est la réaction à cet événement
+     * ({@link ContractUseCase#cancelPendingContractsOfDamagedVehicle}). Un contrat EN_COURS
+     * reste inchangé ; l'événement signale si une location est impactée. La déclaration est
+     * idempotente si le véhicule est déjà EN_PANNE (aucun événement n'est republié).
      *
      * @throws com.architecture.exception.RessourceIntrouvableException si aucun véhicule ne correspond à l'immatriculation
      */
