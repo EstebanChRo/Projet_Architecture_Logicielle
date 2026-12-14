@@ -185,9 +185,9 @@ Les statuts ne sont jamais saisis par le client de l'API : ils évoluent uniquem
 ### Adapter Scheduler (Port in — Tâches planifiées)
 
 [SCHEDULER-01] Job planifié ("Clock")
-* [ ] Configurer une exécution périodique toutes les X minutes (paramétrable via configuration).
-* [ ] Appeler le port in (ContractUseCase) pour détecter les contrats dépassant dateFin (EN_RETARD, `markLateContracts`) puis annuler les contrats suivants incompatibles (ANNULE, `cancelContractsWithUnreturnedVehicle`), dans cet ordre.
-* [ ] Garantir l'idempotence (relancer le scheduler plusieurs fois ne doit pas corrompre les états ni déclencher d'effets de bord indésirables).
+* [X] Configurer une exécution périodique toutes les X minutes (paramétrable via configuration).
+* [X] Appeler le port in (ContractUseCase) pour détecter les contrats dépassant dateFin (EN_RETARD, `markLateContracts`) puis annuler les contrats suivants incompatibles (ANNULE, `cancelContractsWithUnreturnedVehicle`), dans cet ordre.
+* [X] Garantir l'idempotence (relancer le scheduler plusieurs fois ne doit pas corrompre les états ni déclencher d'effets de bord indésirables).
 ---
 
 ## 3. Qualité, Tests & Préparation Soutenance
