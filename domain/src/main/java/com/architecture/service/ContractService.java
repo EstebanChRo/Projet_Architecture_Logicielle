@@ -26,9 +26,20 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
 
 /**
  * Implémentation du cas d'utilisation métier des contrats.
+ * <p>
+ * <b>Concurrence.</b> La règle « un véhicule n'est loué que par un seul client sur une période »
+ * se vérifie en deux temps : lecture des contrats du véhicule, puis enregistrement. Sans protection,
+ * deux réservations simultanées sur le même véhicule passent toutes les deux la vérification.
+ * La création et la modification d'un contrat sont donc exécutées sous un verrou propre au véhicule :
+ * deux réservations du même véhicule sont traitées l'une après l'autre, celles de véhicules différents
+ * restent parallèles. Le verrou est en mémoire (Java pur, aucune dépendance technique) : il protège
+ * une instance de l'application. Avec plusieurs instances, il faudrait une garantie côté base
+ * (par exemple un index unique par véhicule et par jour réservé).
  */
 public class ContractService implements ContractUseCase {
     private static final long DELAI_TOLERE_AVANT_ANNULATION_JOURS = 0;
@@ -38,6 +49,7 @@ public class ContractService implements ContractUseCase {
     private final VehiculePersistenceProvider vehiculePersistenceProvider;
     private final ContratValidator validator;
     private final Clock clock;
+    private final ConcurrentMap<Immatriculation, Object> verrousParVehicule = new ConcurrentHashMap<>();
 
     public ContractService(
             ContratPersistenceProvider contratPersistenceProvider,
@@ -58,6 +70,12 @@ public class ContractService implements ContractUseCase {
     @Override
     public Contrat create(Contrat contrat) {
         Objects.requireNonNull(contrat, "Le contrat à créer est obligatoire");
+        synchronized (verrou(contrat.getVehiculeId())) {
+            return creer(contrat);
+        }
+    }
+
+    private Contrat creer(Contrat contrat) {
         LocalDate aujourdhui = dateActuelle();
         validerDateDebut(contrat.getDateDebut(), aujourdhui);
         trouverClient(contrat.getClientId());
@@ -87,6 +105,12 @@ public class ContractService implements ContractUseCase {
     @Override
     public Contrat update(Contrat contrat) {
         Objects.requireNonNull(contrat, "Le contrat à modifier est obligatoire");
+        synchronized (verrou(contrat.getVehiculeId())) {
+            return modifier(contrat);
+        }
+    }
+
+    private Contrat modifier(Contrat contrat) {
         Contrat existant = trouverContrat(contrat.getId());
         if (existant.getStatutContrat() != StatutContrat.EN_ATTENTE) {
             throw new ContratNonModifiableException("Seul un contrat EN_ATTENTE peut être modifié");
@@ -254,6 +278,13 @@ public class ContractService implements ContractUseCase {
         for (Contrat existant : contratPersistenceProvider.findByVehiculeId(contrat.getVehiculeId())) {
             validator.validerAbsenceChevauchement(contrat, existant, aujourdhui);
         }
+    }
+
+    /**
+     * Verrou d'un véhicule : le même objet est toujours renvoyé pour une même immatriculation.
+     */
+    private Object verrou(Immatriculation immatriculation) {
+        return verrousParVehicule.computeIfAbsent(immatriculation, cle -> new Object());
     }
 
     private Client trouverClient(ClientId id) {

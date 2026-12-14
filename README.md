@@ -60,6 +60,7 @@ tests Testcontainers, ignorés sinon).
 * [x] Unicité du numPermis entre deux clients distincts.
 * [x] Unicité d'un véhicule par immatriculation.
 * [x] Autoriser un client à louer plusieurs véhicules sur une même période, mais interdire qu'un véhicule soit loué par plusieurs clients sur une période qui se chevauche.
+* [x] Concurrence : deux réservations simultanées du même véhicule ne passent plus toutes les deux la vérification de chevauchement. `ContractService.create` et `update` s'exécutent sous un verrou propre au véhicule (Java pur, en mémoire) ; les véhicules différents restent traités en parallèle. Limite assumée : le verrou protège une seule instance de l'application. Test : `ContractServiceConcurrenceTest`.
 * [x] Interdire la location/réservation d'un véhicule EN_PANNE.
 
 [DOM-03] Exceptions métier
