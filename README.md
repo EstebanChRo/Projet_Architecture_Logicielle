@@ -10,6 +10,9 @@ API : `http://localhost:8080/api/v1/{clients,vehicules,contrats}`. Documentation
 image) : [application/README.md](application/README.md). Tests : `mvn test` (JDK 21 ; Docker requis pour les
 tests Testcontainers, ignorés sinon).
 
+Couverture de tests (JaCoCo) : `mvn clean verify` génère un rapport agrégé de tous les modules, à ouvrir dans un
+navigateur : `application/target/site/jacoco-aggregate/index.html`.
+
 ## architecture hexagonale :
 **Un Module domain**
 * Un service pour chacun (client, contrat, véhicule) (**implements des interfaces in**)
