@@ -1,9 +1,20 @@
 spring:
+  application:
+    name: location-vehicules
   data:
     mongodb:
+      # Surchargeable par la variable d'environnement MONGODB_URI.
+      uri: ${MONGODB_URI:mongodb://localhost:27017/location}
+      # Crée les index uniques (client, permis, immatriculation) au démarrage.
       auto-index-creation: true
 
-# Intervalle du traitement planifié des contrats (durée ISO-8601).
+location:
+  # Fuseau de l'horloge du domaine : il détermine la « date du jour » des règles métier.
+  fuseau-horaire: Europe/Paris
+
 scheduler:
+  # Active le traitement planifié des contrats (à désactiver sur les instances secondaires).
+  actif: true
   contrats:
+    # Intervalle du traitement planifié des contrats (durée ISO-8601).
     intervalle: PT5M
