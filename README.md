@@ -1,5 +1,15 @@
 # Projet_Architecture_Logicielle
 
+## Lancer le projet
+
+```bash
+docker compose up -d --build     # MongoDB + application (image construite par le Dockerfile)
+```
+
+API : `http://localhost:8080/api/v1/{clients,vehicules,contrats}`. Détails (mode développement, configuration,
+image) : [application/README.md](application/README.md). Tests : `mvn test` (JDK 21 ; Docker requis pour les
+tests Testcontainers, ignorés sinon).
+
 ## architecture hexagonale :
 **Un Module domain**
 * Un service pour chacun (client, contrat, véhicule) (**implements des interfaces in**)

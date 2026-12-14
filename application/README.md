@@ -26,10 +26,36 @@ qui dépend de tous les autres ; il ne contient aucune règle métier.
 
 ## Lancer l'application
 
+**Tout en conteneurs** (seul Docker est nécessaire) :
+
 ```bash
-docker compose up -d                       # MongoDB local (compose.yaml à la racine)
-mvn -pl application -am spring-boot:run    # ou : mvn package puis java -jar application/target/application-*.jar
+docker compose up -d --build     # construit l'image puis démarre MongoDB et l'application
+docker compose logs -f application
+docker compose down              # arrêt ; ajouter -v pour effacer aussi les données MongoDB
 ```
+
+**En développement** (MongoDB en conteneur, application depuis Maven ou l'IDE) :
+
+```bash
+docker compose up -d mongodb
+mvn -pl application -am spring-boot:run
+```
+
+L'API est servie sur `http://localhost:8080/api/v1/...` (clients, vehicules, contrats).
+
+### Image Docker
+
+- `Dockerfile` multi-étapes : build Maven (JDK) puis image d'exécution `eclipse-temurin:21-jre-alpine`
+  (JRE seul, ~350 Mo contre ~510 Mo avec une base Ubuntu).
+- Le jar Spring Boot est découpé en couches (`jarmode=tools extract --layers`) : dépendances, loader,
+  modules SNAPSHOT, application. Une modification du code ne reconstruit que les couches qui changent.
+- Les `pom.xml` sont copiés avant les sources : les dépendances Maven restent en cache entre deux builds.
+- L'application tourne avec un utilisateur non root ; la mémoire de la JVM suit la limite du conteneur
+  (`-XX:MaxRAMPercentage=75`).
+- Les tests ne sont pas exécutés pendant le build de l'image (`-DskipTests`) : les tests Testcontainers ont
+  besoin de Docker et s'exécutent avec `mvn test`.
+- `compose.yaml` attend que MongoDB réponde (healthcheck) avant de démarrer l'application, et lui passe
+  `MONGODB_URI=mongodb://mongodb:27017/location`.
 
 ## Tests
 

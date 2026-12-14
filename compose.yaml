@@ -1,4 +1,5 @@
-# MongoDB local pour lancer l'application : docker compose up -d
+# Lance l'application complète : docker compose up -d --build
+# MongoDB seul (pour lancer l'application depuis l'IDE ou Maven) : docker compose up -d mongodb
 services:
   mongodb:
     image: mongo:7.0
@@ -6,6 +7,23 @@ services:
       - "27017:27017"
     volumes:
       - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  application:
+    build: .
+    image: location-vehicules:latest
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    environment:
+      MONGODB_URI: mongodb://mongodb:27017/location
+    ports:
+      - "8080:8080"
+    restart: unless-stopped
 
 volumes:
   mongo-data:
