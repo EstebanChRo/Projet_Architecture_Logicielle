@@ -16,6 +16,9 @@
         <maven.compiler.release>21</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <spring-boot.version>3.4.1</spring-boot.version>
+        <!-- spring-boot:run ne s'exécute que dans le module application (qui repasse cette propriété à false) :
+             permet "mvn -pl application -am spring-boot:run" depuis la racine. -->
+        <spring-boot.run.skip>true</spring-boot.run.skip>
         <!-- Surcharge la version gérée par Spring Boot 3.4.1 (1.20.4), incompatible avec Docker 29+
              (API Docker minimale 1.40). Le BOM Testcontainers est importé avant celui de Spring Boot. -->
         <testcontainers.version>1.21.4</testcontainers.version>

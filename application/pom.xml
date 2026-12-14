@@ -16,6 +16,7 @@
 
     <properties>
         <archunit.version>1.5.1</archunit.version>
+        <spring-boot.run.skip>false</spring-boot.run.skip>
     </properties>
 
     <dependencies>
