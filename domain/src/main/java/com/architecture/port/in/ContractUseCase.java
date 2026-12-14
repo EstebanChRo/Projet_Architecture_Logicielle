@@ -110,4 +110,17 @@ public interface ContractUseCase {
      * @throws RessourceIntrouvableException si aucun véhicule ne correspond à l'immatriculation
      */
     List<Contrat> cancelPendingContractsOfDamagedVehicle(Immatriculation immatriculation);
+
+    /**
+     * Filet de sécurité : annule les contrats EN_ATTENTE de tous les véhicules actuellement EN_PANNE.
+     * <p>
+     * En fonctionnement normal, ces contrats sont annulés à la déclaration de panne, par la réaction à
+     * l'événement ({@link #cancelPendingContractsOfDamagedVehicle}). Ce traitement rattrape les cas où
+     * cette réaction a échoué : le véhicule est déjà enregistré EN_PANNE et {@code declareDamaged}
+     * ne republie pas l'événement. Un contrat dont le véhicule n'existe plus est ignoré.
+     * L'opération est idempotente : la relancer ne modifie pas des contrats déjà annulés.
+     *
+     * @return les contrats annulés lors de cet appel (vide si la réaction à l'événement a fonctionné)
+     */
+    List<Contrat> cancelPendingContractsOfDamagedVehicles();
 }

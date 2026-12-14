@@ -61,7 +61,7 @@
 
 [DOM-05] Ports in (Use Cases)
 * [X] ClientUseCase (créer, consulter, mettre à jour, supprimer un client) : `create`, `read`, `readAll`, `update`, `delete`.
-* [X] ContractUseCase (créer/réserver, démarrer/activer, clôturer/terminer, annuler, traiter les retards/impacts temporels) : CRUD + `start`, `finish`, `cancel`, `markLateContracts` (passage EN_RETARD), `cancelContractsWithUnreturnedVehicle` (annulation des contrats EN_ATTENTE bloqués par un retard), `cancelPendingContractsOfDamagedVehicle` (annulation des contrats EN_ATTENTE d'un véhicule en panne, appelée par le listener).
+* [X] ContractUseCase (créer/réserver, démarrer/activer, clôturer/terminer, annuler, traiter les retards/impacts temporels) : CRUD + `start`, `finish`, `cancel`, `markLateContracts` (passage EN_RETARD), `cancelContractsWithUnreturnedVehicle` (annulation des contrats EN_ATTENTE bloqués par un retard), `cancelPendingContractsOfDamagedVehicle` (annulation des contrats EN_ATTENTE d'un véhicule en panne, appelée par le listener), `cancelPendingContractsOfDamagedVehicles` (même annulation pour tous les véhicules EN_PANNE, filet de sécurité appelé par le scheduler).
 * [X] VehiculeUseCase (ajouter, consulter, mettre à jour, supprimer, déclarer en panne / remettre disponible) : CRUD + `declareDamaged`, `declareRepaired`.
 * [X] Décision : `ContractUseCase.delete` refuse un contrat EN_COURS ou EN_RETARD (sinon on perd le lien entre le client et le véhicule non restitué).
 * [X] Décision : `VehiculeUseCase.declareDamaged` passe le véhicule EN_PANNE puis publie un VehiculeEnPanneEvent via le port out VehiculeStatutEventPublisher (voir DOM-04, DOM-07). L'annulation des contrats EN_ATTENTE est la réaction à cet événement (LISTENER-01) : le service véhicule ne modifie plus les contrats.
@@ -72,6 +72,7 @@
 Cas "Véhicule en panne" :
 * [X] `VehiculeService.declareDamaged` : passer le véhicule EN_PANNE et publier un VehiculeEnPanneEvent via VehiculeStatutEventPublisher.
 * [X] Lorsqu'un véhicule passe EN_PANNE, annuler automatiquement les contrats associés EN_ATTENTE : `ContractService.cancelPendingContractsOfDamagedVehicle`, déclenché par le listener à réception de l'événement (idempotent, sans effet si le véhicule n'est plus EN_PANNE). Un contrat EN_COURS reste inchangé ; l'événement signale au listener qu'une location est impactée.
+* [X] Filet de sécurité : `ContractService.cancelPendingContractsOfDamagedVehicles` rattrape les contrats EN_ATTENTE de véhicules EN_PANNE si le listener a échoué (pas de transaction MongoDB, et `declareDamaged` ne republie pas l'événement pour un véhicule déjà EN_PANNE).
 * [X] `ContractService.finish` accepte un véhicule tombé en panne pendant la location : le contrat passe TERMINE, le véhicule reste EN_PANNE.
 * [X] `VehiculeService.declareRepaired` remet le véhicule EN_LOCATION si un contrat EN_COURS ou EN_RETARD existe, DISPONIBLE sinon.
 Cas "Suppressions" (un contrat est actif s'il est EN_ATTENTE, EN_COURS ou EN_RETARD) :
@@ -188,6 +189,7 @@ Les statuts ne sont jamais saisis par le client de l'API : ils évoluent uniquem
 * [X] Configurer une exécution périodique toutes les X minutes (paramétrable via configuration).
 * [X] Appeler le port in (ContractUseCase) pour détecter les contrats dépassant dateFin (EN_RETARD, `markLateContracts`) puis annuler les contrats suivants incompatibles (ANNULE, `cancelContractsWithUnreturnedVehicle`), dans cet ordre.
 * [X] Garantir l'idempotence (relancer le scheduler plusieurs fois ne doit pas corrompre les états ni déclencher d'effets de bord indésirables).
+* [X] Filet de sécurité "Véhicule en panne" : à chaque cycle, étape indépendante appelant `ContractUseCase.cancelPendingContractsOfDamagedVehicles`. Sans transaction MongoDB, si le listener échoue, le véhicule reste EN_PANNE mais ses contrats EN_ATTENTE ne sont pas annulés, et `declareDamaged` ne republie pas l'événement (retour anticipé si le véhicule est déjà EN_PANNE). Toute annulation faite par ce filet est journalisée en WARN.
 ---
 
 ## 3. Qualité, Tests & Préparation Soutenance

@@ -21,7 +21,9 @@ import com.architecture.validation.ContratValidator;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -219,12 +221,31 @@ public class ContractService implements ContractUseCase {
             return List.of();
         }
 
-        List<Contrat> contratsAnnules = new ArrayList<>();
-        for (Contrat contrat : contratPersistenceProvider.findByVehiculeId(immatriculation)) {
-            if (contrat.getStatutContrat() == StatutContrat.EN_ATTENTE) {
-                contrat.annuler();
-                contratsAnnules.add(contratPersistenceProvider.save(contrat));
-            }
+        return annuler(contratPersistenceProvider.findByVehiculeId(immatriculation).stream()
+                .filter(contrat -> contrat.getStatutContrat() == StatutContrat.EN_ATTENTE)
+                .toList());
+    }
+
+    @Override
+    public List<Contrat> cancelPendingContractsOfDamagedVehicles() {
+        Map<Immatriculation, Boolean> vehiculeEnPanne = new HashMap<>();
+        List<Contrat> contratsABloquer = contratPersistenceProvider.findByStatut(StatutContrat.EN_ATTENTE).stream()
+                .filter(contrat -> vehiculeEnPanne.computeIfAbsent(contrat.getVehiculeId(), this::estEnPanne))
+                .toList();
+        return annuler(contratsABloquer);
+    }
+
+    private boolean estEnPanne(Immatriculation immatriculation) {
+        return vehiculePersistenceProvider.findByImmatriculation(immatriculation)
+                .map(vehicule -> vehicule.getStatut() == StatutVehicule.EN_PANNE)
+                .orElse(false);
+    }
+
+    private List<Contrat> annuler(List<Contrat> contrats) {
+        List<Contrat> contratsAnnules = new ArrayList<>(contrats.size());
+        for (Contrat contrat : contrats) {
+            contrat.annuler();
+            contratsAnnules.add(contratPersistenceProvider.save(contrat));
         }
         return contratsAnnules;
     }

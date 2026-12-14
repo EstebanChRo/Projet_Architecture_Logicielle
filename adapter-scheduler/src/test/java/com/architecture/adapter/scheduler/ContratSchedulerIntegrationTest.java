@@ -27,10 +27,12 @@ class ContratSchedulerIntegrationTest {
     void executesScheduledTaskAtLeastTwice() {
         when(contractUseCase.markLateContracts()).thenReturn(List.of());
         when(contractUseCase.cancelContractsWithUnreturnedVehicle()).thenReturn(List.of());
+        when(contractUseCase.cancelPendingContractsOfDamagedVehicles()).thenReturn(List.of());
 
         await().atMost(Duration.ofSeconds(5)).untilAsserted(() -> {
             verify(contractUseCase, atLeast(2)).markLateContracts();
             verify(contractUseCase, atLeast(2)).cancelContractsWithUnreturnedVehicle();
+            verify(contractUseCase, atLeast(2)).cancelPendingContractsOfDamagedVehicles();
         });
     }
 

@@ -16,6 +16,13 @@ import java.util.Objects;
  * <p>
  * Les décisions métier restent déléguées au domaine ; le scheduler journalise
  * uniquement les contrats traités et les erreurs rencontrées.
+ * <p>
+ * Un cycle comporte deux étapes indépendantes : l'échec de l'une n'empêche pas l'autre.
+ * <ol>
+ *     <li>Contrats et temps qui passe : retards puis annulations faute de restitution (dans cet ordre).</li>
+ *     <li>Filet de sécurité "véhicule en panne" : annulation des contrats EN_ATTENTE de véhicules
+ *     EN_PANNE que la réaction à l'événement de panne n'a pas traités.</li>
+ * </ol>
  */
 @Component
 public class ContratScheduler {
@@ -30,6 +37,11 @@ public class ContratScheduler {
 
     @Scheduled(fixedDelayString = "${scheduler.contrats.intervalle:PT5M}")
     public void traiterContrats() {
+        traiterRetards();
+        rattraperAnnulationsPourPanne();
+    }
+
+    private void traiterRetards() {
         try {
             List<Contrat> contratsPassesEnRetard = contractUseCase.markLateContracts();
             if (!contratsPassesEnRetard.isEmpty()) {
@@ -47,10 +59,26 @@ public class ContratScheduler {
             }
 
             if (contratsPassesEnRetard.isEmpty() && contratsAnnules.isEmpty()) {
-                LOGGER.debug("Aucun contrat n'a changé lors de ce cycle");
+                LOGGER.debug("Aucun contrat passé EN_RETARD ni annulé faute de restitution lors de ce cycle");
             }
         } catch (RuntimeException e) {
             LOGGER.error("Échec du traitement planifié des contrats", e);
+        }
+    }
+
+    private void rattraperAnnulationsPourPanne() {
+        try {
+            List<Contrat> contratsAnnules = contractUseCase.cancelPendingContractsOfDamagedVehicles();
+            if (!contratsAnnules.isEmpty()) {
+                List<?> ids = contratsAnnules.stream()
+                        .map(contrat -> contrat.getId().valeur())
+                        .toList();
+                LOGGER.warn("{} contrat(s) EN_ATTENTE de véhicules en panne annulé(s) par le filet de sécurité : "
+                                + "la réaction à l'événement de panne n'a pas abouti. Identifiants : {}",
+                        contratsAnnules.size(), ids);
+            }
+        } catch (RuntimeException e) {
+            LOGGER.error("Échec du rattrapage des contrats de véhicules en panne", e);
         }
     }
 }

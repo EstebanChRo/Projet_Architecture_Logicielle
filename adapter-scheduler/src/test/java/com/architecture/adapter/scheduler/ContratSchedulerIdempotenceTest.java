@@ -7,6 +7,7 @@ import com.architecture.model.Contrat;
 import com.architecture.model.Immatriculation;
 import com.architecture.model.NumPermis;
 import com.architecture.model.StatutContrat;
+import com.architecture.model.StatutVehicule;
 import com.architecture.model.Vehicule;
 import com.architecture.port.out.ClientPersistenceProvider;
 import com.architecture.port.out.ContratPersistenceProvider;
@@ -72,6 +73,38 @@ class ContratSchedulerIdempotenceTest {
         assertEquals(StatutContrat.ANNULE, contrats.findById(contratSuivant.getId())
                 .orElseThrow().getStatutContrat());
         assertEquals(saveCallsAfterFirstCycle, contrats.saveCalls);
+    }
+
+    @Test
+    void safetyNetCancelsPendingContractsLeftByAFailedListenerOnlyOnce() {
+        Immatriculation immatriculation = new Immatriculation("AB-123-CD");
+        ContratEnMemoire contrats = new ContratEnMemoire();
+        VehiculesEnMemoire vehicules = new VehiculesEnMemoire();
+        // État laissé par un listener en échec : véhicule EN_PANNE, contrat EN_ATTENTE non annulé.
+        vehicules.save(new Vehicule(immatriculation, "Marque", "Modèle", "Essence", "Noir",
+                LocalDate.of(2020, 1, 1), StatutVehicule.EN_PANNE));
+        Contrat contratEnAttente = new Contrat(
+                ContractId.generate(), ClientId.generate(), immatriculation,
+                LocalDate.of(2026, 3, 20), LocalDate.of(2026, 3, 25), StatutContrat.EN_ATTENTE);
+        contrats.seed(contratEnAttente);
+
+        ContratScheduler scheduler = new ContratScheduler(new ContractService(
+                contrats,
+                new ClientsEnMemoire(),
+                vehicules,
+                new ContratValidator(new VehiculeValidator()),
+                CLOCK));
+
+        scheduler.traiterContrats();
+
+        assertEquals(StatutContrat.ANNULE, contrats.findById(contratEnAttente.getId())
+                .orElseThrow().getStatutContrat());
+        assertEquals(1, contrats.saveCalls);
+
+        scheduler.traiterContrats();
+        scheduler.traiterContrats();
+
+        assertEquals(1, contrats.saveCalls);
     }
 
     private static final class ContratEnMemoire implements ContratPersistenceProvider {
