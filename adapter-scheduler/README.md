@@ -12,10 +12,15 @@ scheduler. L'activation de `@EnableScheduling` appartient au module `application
 2. `cancelContractsWithUnreturnedVehicle` annule les contrats EN_ATTENTE qui ne peuvent pas démarrer
    parce que le véhicule n'a pas été restitué.
 
-Puis, dans une étape indépendante (son échec n'empêche pas les deux premiers traitements, et
+Puis, dans deux étapes indépendantes (l'échec de l'une n'empêche pas les autres traitements, et
 inversement) :
 
-3. `cancelPendingContractsOfDamagedVehicles` (filet de sécurité) annule les contrats EN_ATTENTE des
+3. `cancelExpiredPendingContracts` annule les réservations jamais démarrées (contrats EN_ATTENTE) dont
+   la date de fin est passée : le client ne s'est pas présenté. `start` refusant un démarrage après la
+   date de fin, ces contrats ne pourraient plus jamais démarrer ; sans ce traitement, ils resteraient
+   EN_ATTENTE et bloqueraient la suppression du client et du véhicule. Les annulations sont journalisées
+   en INFO avec les identifiants.
+4. `cancelPendingContractsOfDamagedVehicles` (filet de sécurité) annule les contrats EN_ATTENTE des
    véhicules EN_PANNE. En temps normal, ils sont déjà annulés par le listener à la déclaration de panne ;
    ce traitement rattrape le cas où le listener a échoué (pas de transaction MongoDB, et `declareDamaged`
    ne republie pas l'événement pour un véhicule déjà EN_PANNE). Une annulation faite ici est journalisée en
@@ -35,8 +40,8 @@ puissent être prévenus.
   donc pas sur une même instance du scheduler.
 - **Erreurs** : une `RuntimeException` est journalisée au niveau ERROR avec sa stacktrace et n'est
   pas relancée. Si `markLateContracts` échoue, l'annulation n'est pas appelée pendant ce cycle ; le
-  cycle suivant réessaiera. Le filet de sécurité "véhicule en panne" a son propre bloc d'erreur et
-  s'exécute dans tous les cas.
+  cycle suivant réessaiera. L'annulation des réservations expirées et le filet de sécurité
+  "véhicule en panne" ont chacun leur propre bloc d'erreur et s'exécutent dans tous les cas.
 - **Idempotence** : elle est garantie par les opérations du domaine, pas par l'adapter. Les appels
   répétés ne retraitent pas les contrats déjà passés EN_RETARD ou annulés.
 - **Limites** : `fixedDelay` ne coordonne pas plusieurs instances de l'application ; chacune peut
@@ -46,10 +51,11 @@ puissent être prévenus.
 
 ## Tests
 
-- `ContratSchedulerTest` : ordre des appels, indépendance du filet de sécurité, gestion des erreurs
+- `ContratSchedulerTest` : ordre des appels, indépendance des étapes (réservations expirées, filet de sécurité), gestion des erreurs
   et reprise au cycle suivant (JUnit 5, Mockito).
 - `ContratSchedulerIntegrationTest` : exécution périodique dans un contexte Spring minimal avec
   `@EnableScheduling`, vérifiée par Awaitility.
 - `ContratSchedulerIdempotenceTest` : transitions et absence de nouveaux appels à `save` après des
   cycles répétés, avec le vrai `ContractService`, des ports mémoire et un `Clock.fixed`. Couvre aussi
-  le rattrapage d'un contrat EN_ATTENTE laissé sur un véhicule EN_PANNE par un listener en échec.
+  le rattrapage d'un contrat EN_ATTENTE laissé sur un véhicule EN_PANNE par un listener en échec, et
+  l'annulation unique d'une réservation expirée.

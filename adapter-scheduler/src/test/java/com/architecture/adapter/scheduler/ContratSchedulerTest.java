@@ -24,6 +24,7 @@ class ContratSchedulerTest {
     void marksLateContractsBeforeCancellingContractsWithUnreturnedVehicleThenRunsSafetyNet() {
         when(contractUseCase.markLateContracts()).thenReturn(List.of());
         when(contractUseCase.cancelContractsWithUnreturnedVehicle()).thenReturn(List.of());
+        when(contractUseCase.cancelExpiredPendingContracts()).thenReturn(List.of());
         when(contractUseCase.cancelPendingContractsOfDamagedVehicles()).thenReturn(List.of());
         ContratScheduler scheduler = new ContratScheduler(contractUseCase);
 
@@ -32,6 +33,7 @@ class ContratSchedulerTest {
         InOrder inOrder = inOrder(contractUseCase);
         inOrder.verify(contractUseCase).markLateContracts();
         inOrder.verify(contractUseCase).cancelContractsWithUnreturnedVehicle();
+        inOrder.verify(contractUseCase).cancelExpiredPendingContracts();
         inOrder.verify(contractUseCase).cancelPendingContractsOfDamagedVehicles();
         verifyNoMoreInteractions(contractUseCase);
     }
@@ -45,6 +47,7 @@ class ContratSchedulerTest {
         scheduler.traiterContrats();
 
         verify(contractUseCase).markLateContracts();
+        verify(contractUseCase).cancelExpiredPendingContracts();
         verify(contractUseCase).cancelPendingContractsOfDamagedVehicles();
         verifyNoMoreInteractions(contractUseCase);
     }
@@ -61,6 +64,7 @@ class ContratSchedulerTest {
 
         verify(contractUseCase).markLateContracts();
         verify(contractUseCase).cancelContractsWithUnreturnedVehicle();
+        verify(contractUseCase).cancelExpiredPendingContracts();
         verify(contractUseCase).cancelPendingContractsOfDamagedVehicles();
         verifyNoMoreInteractions(contractUseCase);
     }
@@ -77,6 +81,7 @@ class ContratSchedulerTest {
 
         verify(contractUseCase).markLateContracts();
         verify(contractUseCase).cancelContractsWithUnreturnedVehicle();
+        verify(contractUseCase).cancelExpiredPendingContracts();
         verify(contractUseCase).cancelPendingContractsOfDamagedVehicles();
         verifyNoMoreInteractions(contractUseCase);
     }
@@ -95,7 +100,26 @@ class ContratSchedulerTest {
 
         verify(contractUseCase, times(2)).markLateContracts();
         verify(contractUseCase).cancelContractsWithUnreturnedVehicle();
+        verify(contractUseCase, times(2)).cancelExpiredPendingContracts();
         verify(contractUseCase, times(2)).cancelPendingContractsOfDamagedVehicles();
+        verifyNoMoreInteractions(contractUseCase);
+    }
+
+    @Test
+    void doesNotPropagateExpiredBookingCancellationFailure() {
+        when(contractUseCase.markLateContracts()).thenReturn(List.of());
+        when(contractUseCase.cancelContractsWithUnreturnedVehicle()).thenReturn(List.of());
+        when(contractUseCase.cancelExpiredPendingContracts())
+                .thenThrow(new IllegalStateException("Échec du domaine"));
+        when(contractUseCase.cancelPendingContractsOfDamagedVehicles()).thenReturn(List.of());
+        ContratScheduler scheduler = new ContratScheduler(contractUseCase);
+
+        scheduler.traiterContrats();
+
+        verify(contractUseCase).markLateContracts();
+        verify(contractUseCase).cancelContractsWithUnreturnedVehicle();
+        verify(contractUseCase).cancelExpiredPendingContracts();
+        verify(contractUseCase).cancelPendingContractsOfDamagedVehicles();
         verifyNoMoreInteractions(contractUseCase);
     }
 }

@@ -216,6 +216,14 @@ public class ContractService implements ContractUseCase {
     }
 
     @Override
+    public List<Contrat> cancelExpiredPendingContracts() {
+        LocalDate aujourdhui = dateActuelle();
+        return annuler(contratPersistenceProvider.findByStatut(StatutContrat.EN_ATTENTE).stream()
+                .filter(contrat -> contrat.getDateFin().isBefore(aujourdhui))
+                .toList());
+    }
+
+    @Override
     public List<Contrat> cancelPendingContractsOfDamagedVehicle(Immatriculation immatriculation) {
         Objects.requireNonNull(immatriculation, "L'immatriculation est obligatoire");
         Vehicule vehicule = trouverVehicule(immatriculation);

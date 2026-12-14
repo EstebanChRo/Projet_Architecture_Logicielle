@@ -17,9 +17,11 @@ import java.util.Objects;
  * Les décisions métier restent déléguées au domaine ; le scheduler journalise
  * uniquement les contrats traités et les erreurs rencontrées.
  * <p>
- * Un cycle comporte deux étapes indépendantes : l'échec de l'une n'empêche pas l'autre.
+ * Un cycle comporte trois étapes indépendantes : l'échec de l'une n'empêche pas les autres.
  * <ol>
  *     <li>Contrats et temps qui passe : retards puis annulations faute de restitution (dans cet ordre).</li>
+ *     <li>Réservations expirées : annulation des contrats EN_ATTENTE jamais démarrés dont la
+ *     période est entièrement passée (client absent).</li>
  *     <li>Filet de sécurité "véhicule en panne" : annulation des contrats EN_ATTENTE de véhicules
  *     EN_PANNE que la réaction à l'événement de panne n'a pas traités.</li>
  * </ol>
@@ -38,6 +40,7 @@ public class ContratScheduler {
     @Scheduled(fixedDelayString = "${scheduler.contrats.intervalle:PT5M}")
     public void traiterContrats() {
         traiterRetards();
+        annulerReservationsExpirees();
         rattraperAnnulationsPourPanne();
     }
 
@@ -63,6 +66,22 @@ public class ContratScheduler {
             }
         } catch (RuntimeException e) {
             LOGGER.error("Échec du traitement planifié des contrats", e);
+        }
+    }
+
+    private void annulerReservationsExpirees() {
+        try {
+            List<Contrat> contratsAnnules = contractUseCase.cancelExpiredPendingContracts();
+            if (!contratsAnnules.isEmpty()) {
+                List<?> ids = contratsAnnules.stream()
+                        .map(contrat -> contrat.getId().valeur())
+                        .toList();
+                LOGGER.info("{} réservation(s) jamais démarrée(s) annulée(s) après leur date de fin. "
+                                + "Identifiants : {}",
+                        contratsAnnules.size(), ids);
+            }
+        } catch (RuntimeException e) {
+            LOGGER.error("Échec de l'annulation des réservations expirées", e);
         }
     }
 

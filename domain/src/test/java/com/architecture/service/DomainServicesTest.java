@@ -37,6 +37,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -585,6 +586,56 @@ class DomainServicesTest {
         assertEquals(StatutContrat.EN_ATTENTE, futurePending.getStatutContrat());
         assertEquals(StatutContrat.EN_ATTENTE, otherVehiclePending.getStatutContrat());
         assertEquals(List.of(), data.contractService().cancelContractsWithUnreturnedVehicle());
+    }
+
+    @Test
+    void cancelExpiredPendingContractsCancelsOnlyBookingsWhosePeriodIsOver() {
+        TestData data = new TestData();
+        Immatriculation vehicleId = new Immatriculation("AB-123-CD");
+        Contrat expired = data.contract(
+                "expired-pending", vehicleId, StatutContrat.EN_ATTENTE,
+                LocalDate.of(2026, 3, 1), LocalDate.of(2026, 3, 5));
+        Contrat endedYesterday = data.contract(
+                "pending-ended-yesterday", new Immatriculation("XY-987-ZT"), StatutContrat.EN_ATTENTE,
+                LocalDate.of(2026, 3, 10), LocalDate.of(2026, 3, 14));
+        Contrat endsToday = data.contract(
+                "pending-ends-today", vehicleId, StatutContrat.EN_ATTENTE,
+                LocalDate.of(2026, 3, 12), LocalDate.of(2026, 3, 15));
+        Contrat future = data.contract(
+                "future-pending", vehicleId, StatutContrat.EN_ATTENTE,
+                LocalDate.of(2026, 3, 20), LocalDate.of(2026, 3, 25));
+        Contrat runningPastEnd = data.contract(
+                "running-past-end", vehicleId, StatutContrat.EN_COURS,
+                LocalDate.of(2026, 3, 6), LocalDate.of(2026, 3, 8));
+        List.of(expired, endedYesterday, endsToday, future, runningPastEnd).forEach(data.contracts::save);
+
+        List<Contrat> cancelled = data.contractService().cancelExpiredPendingContracts();
+
+        assertEquals(Set.of(expired, endedYesterday), Set.copyOf(cancelled));
+        assertEquals(StatutContrat.ANNULE, expired.getStatutContrat());
+        assertEquals(StatutContrat.ANNULE, endedYesterday.getStatutContrat());
+        assertEquals(StatutContrat.EN_ATTENTE, endsToday.getStatutContrat());
+        assertEquals(StatutContrat.EN_ATTENTE, future.getStatutContrat());
+        assertEquals(StatutContrat.EN_COURS, runningPastEnd.getStatutContrat());
+        assertEquals(List.of(), data.contractService().cancelExpiredPendingContracts());
+    }
+
+    @Test
+    void clientWithOnlyAnExpiredBookingCanBeDeletedOnceItIsCancelled() {
+        TestData data = new TestData();
+        Client client = data.client(ClientId.generate(), "Alice", "Martin", "AB123");
+        data.clients.save(client);
+        data.contracts.save(data.contract(
+                "no-show", new Immatriculation("AB-123-CD"), StatutContrat.EN_ATTENTE,
+                LocalDate.of(2026, 3, 1), LocalDate.of(2026, 3, 5), client.getId()));
+
+        assertThrows(ClientAvecContratsActifsException.class,
+                () -> data.clientService().delete(client.getId()));
+
+        data.contractService().cancelExpiredPendingContracts();
+        data.clientService().delete(client.getId());
+
+        assertEquals(Optional.empty(), data.clients.findById(client.getId()));
     }
 
     @Test
