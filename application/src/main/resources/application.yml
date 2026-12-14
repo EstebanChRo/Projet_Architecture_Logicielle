@@ -2,3 +2,8 @@ spring:
   data:
     mongodb:
       auto-index-creation: true
+
+# Intervalle du traitement planifié des contrats (durée ISO-8601).
+scheduler:
+  contrats:
+    intervalle: PT5M
