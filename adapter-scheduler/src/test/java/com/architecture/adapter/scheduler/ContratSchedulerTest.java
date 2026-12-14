@@ -10,6 +10,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.util.List;
 
 import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
@@ -55,6 +56,23 @@ class ContratSchedulerTest {
 
         verify(contractUseCase).markLateContracts();
         verify(contractUseCase).cancelContractsWithUnreturnedVehicle();
+        verifyNoMoreInteractions(contractUseCase);
+    }
+
+    @Test
+    void executesNormallyOnTheCycleAfterAFailure() {
+        when(contractUseCase.markLateContracts())
+                .thenThrow(new IllegalStateException("Échec du domaine"))
+                .thenReturn(List.of());
+        when(contractUseCase.cancelContractsWithUnreturnedVehicle()).thenReturn(List.of());
+        ContratScheduler scheduler = new ContratScheduler(contractUseCase);
+
+        scheduler.traiterContrats();
+        scheduler.traiterContrats();
+
+        InOrder inOrder = inOrder(contractUseCase);
+        inOrder.verify(contractUseCase, times(2)).markLateContracts();
+        inOrder.verify(contractUseCase).cancelContractsWithUnreturnedVehicle();
         verifyNoMoreInteractions(contractUseCase);
     }
 }
