@@ -19,9 +19,14 @@ vérification que le véhicule est toujours EN_PANNE sont faits dans `ContractSe
 
 ## Choix techniques
 
-- **Synchrone** (pas de `@Async`) : la réaction s'exécute dans le fil de la déclaration de panne. Un
-  contrat EN_ATTENTE ne peut donc pas démarrer entre la panne et son annulation, et la réponse de
-  l'appel déclencheur reflète l'état final.
+- **Synchrone** (pas de `@Async`) : la réaction s'exécute dans le fil de la déclaration de panne, et la
+  réponse de l'appel déclencheur reflète l'état final (contrats EN_ATTENTE déjà annulés).
+- **Ce que le synchrone ne garantit pas** : il ordonne les étapes dans *un* fil, pas entre plusieurs
+  requêtes. Un démarrage de contrat (`ContractUseCase.start`) reçu *après* l'enregistrement de la panne
+  est bien refusé, car il relit le véhicule EN_PANNE. En revanche, un démarrage déjà en cours dans un
+  autre fil, qui a lu le véhicule avant la panne, peut encore écrire après elle : il n'y a ni transaction
+  ni verrou entre les deux requêtes. C'est une limite connue de l'application, pas un effet du
+  choix synchrone/asynchrone.
 - **Erreurs** : une exception du cas d'utilisation est journalisée puis relancée telle quelle. Elle
   remonte à l'émetteur, qui conserve le type de l'exception métier (utile pour le mapping HTTP).
 - Le bean est un `@Component` détecté par le scan du module `application` ; il ne dépend que de

@@ -20,8 +20,10 @@ import java.util.Objects;
  * délègue l'annulation des contrats EN_ATTENTE au port in {@link ContractUseCase}.
  * <p>
  * Exécution synchrone (pas de {@code @Async}) : la réaction a lieu dans le même fil que la
- * déclaration de panne, ce qui garantit qu'aucun contrat EN_ATTENTE ne peut démarrer sur un
- * véhicule EN_PANNE entre les deux. Une erreur est journalisée puis remonte à l'émetteur.
+ * déclaration de panne, et la réponse de l'appel déclencheur reflète l'état final. Cela ordonne
+ * les étapes dans ce fil seulement : un démarrage concurrent qui a lu le véhicule avant la panne
+ * n'est pas bloqué (aucune transaction ni verrou entre requêtes). Une erreur est journalisée puis
+ * remonte à l'émetteur.
  */
 @Component
 public class VehiculeEnPanneEventListener {
