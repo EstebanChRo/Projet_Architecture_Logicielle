@@ -423,6 +423,19 @@ svg text{font-family:var(--sans)}
   </div>
 </section>
 
+<!-- 10 bis. Design patterns -->
+<section class="slide">
+  <h2>Les design patterns du cours, là où ils nous servent</h2>
+  <table>
+    <tr><th style="width:18%">Pattern</th><th style="width:46%">Où, dans le code</th><th>Ce qu'il nous apporte</th></tr>
+    <tr><td class="k">Adapter<br><span class="small">structure</span></td><td><code>VehiculeMongoPersistenceProvider</code> implémente le port out <code>VehiculePersistenceProvider</code> et délègue à Spring Data. Même chose pour le bus d'événements Spring.</td><td>Le domaine fixe l'interface, la technique s'y plie : changer de base, c'est changer d'adapter.</td></tr>
+    <tr><td class="k">Decorator<br><span class="small">structure</span></td><td><code>TransactionalContractUseCase</code> enveloppe <code>ContractService</code> sous la même interface <code>ContractUseCase</code>.</td><td>Transaction et rejeu ajoutés sans toucher au métier (diapositive 8).</td></tr>
+    <tr><td class="k">Observer<br><span class="small">comportement</span></td><td><code>VehiculeService</code> publie <code>VehiculeEnPanneEvent</code> ; <code>VehiculeEnPanneEventListener</code> y est abonné.</td><td>Les véhicules ne dépendent pas des contrats (diapositive 9).</td></tr>
+    <tr><td class="k">Strategy<br><span class="small">comportement</span></td><td>La <code>Clock</code> injectée : système en production, fixe en test. <code>ExecuteurTransactionnel</code> reçoit son critère d'erreur transitoire.</td><td>Un comportement change sans modifier la classe qui l'utilise.</td></tr>
+  </table>
+  <p class="small" style="margin-top:22px">Les adapters in (REST, listener, scheduler) traduisent aussi, mais dans l'autre sens : ils appellent un port au lieu de l'implémenter. Spring fournit le reste sans code de notre part (beans <b style="color:var(--ink)">Singleton</b>, <code>DomainConfiguration</code> en fabrique) : nous ne le comptons pas comme nos choix.</p>
+</section>
+
 <!-- 11. Choix -->
 <section class="slide">
   <h2>Nos choix, et ce que nous avons écarté</h2>
