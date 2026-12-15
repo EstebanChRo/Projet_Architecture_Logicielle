@@ -41,6 +41,9 @@ public class DomainConfiguration {
      * Horloge unique du domaine : elle fixe la date du jour (retards, dates de début, etc.).
      * Le fuseau est explicite pour ne pas dépendre de celui du serveur ; un test peut remplacer ce bean
      * par une horloge fixe.
+     * <p>
+     * Pattern Strategy : le domaine dépend de l'abstraction {@link Clock}, et la façon d'obtenir la date
+     * (horloge système ici, horloge fixe dans les tests) se change sans modifier les services.
      */
     @Bean
     Clock clock(@Value("${location.fuseau-horaire:Europe/Paris}") ZoneId fuseauHoraire) {

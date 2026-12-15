@@ -21,6 +21,10 @@ import java.util.Objects;
  *     du tout.</li>
  * </ul>
  * Les lectures sont déléguées sans transaction.
+ * <p>
+ * Pattern Decorator (GoF) : le décorateur implémente la même interface ({@link ContractUseCase}) que
+ * l'objet qu'il enveloppe, reçu par constructeur. {@code ContractService} n'est pas modifié, et c'est
+ * {@code DomainConfiguration} qui choisit de l'envelopper.
  */
 public class TransactionalContractUseCase implements ContractUseCase {
     private final ContractUseCase delegue;
