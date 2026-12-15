@@ -100,6 +100,19 @@ public interface ContractUseCase {
     List<Contrat> cancelContractsWithUnreturnedVehicle();
 
     /**
+     * Annule les réservations jamais démarrées dont la période est entièrement passée :
+     * contrats EN_ATTENTE dont la dateFin est antérieure à aujourd'hui (client absent, « no-show »).
+     * <p>
+     * Un tel contrat ne peut plus démarrer ({@link #start} refuse un démarrage après la dateFin) ;
+     * sans ce traitement, il resterait EN_ATTENTE indéfiniment et, comme il compte parmi les
+     * contrats actifs, il empêcherait de supprimer le client et le véhicule.
+     * L'opération est idempotente : la relancer ne modifie pas des contrats déjà annulés.
+     *
+     * @return les contrats annulés lors de cet appel
+     */
+    List<Contrat> cancelExpiredPendingContracts();
+
+    /**
      * Annule les contrats EN_ATTENTE d'un véhicule déclaré en panne : ils ne pourront pas démarrer.
      * Les contrats EN_COURS ou EN_RETARD restent inchangés (le client a toujours le véhicule).
      * Si le véhicule n'est plus EN_PANNE (réparé entre-temps), aucun contrat n'est annulé.

@@ -74,7 +74,7 @@ navigateur : `application/target/site/jacoco-aggregate/index.html`.
 
 [DOM-05] Ports in (Use Cases)
 * [X] ClientUseCase (créer, consulter, mettre à jour, supprimer un client) : `create`, `read`, `readAll`, `update`, `delete`.
-* [X] ContractUseCase (créer/réserver, démarrer/activer, clôturer/terminer, annuler, traiter les retards/impacts temporels) : CRUD + `start`, `finish`, `cancel`, `markLateContracts` (passage EN_RETARD), `cancelContractsWithUnreturnedVehicle` (annulation des contrats EN_ATTENTE bloqués par un retard), `cancelPendingContractsOfDamagedVehicle` (annulation des contrats EN_ATTENTE d'un véhicule en panne, appelée par le listener), `cancelPendingContractsOfDamagedVehicles` (même annulation pour tous les véhicules EN_PANNE, filet de sécurité appelé par le scheduler).
+* [X] ContractUseCase (créer/réserver, démarrer/activer, clôturer/terminer, annuler, traiter les retards/impacts temporels) : CRUD + `start`, `finish`, `cancel`, `markLateContracts` (passage EN_RETARD), `cancelContractsWithUnreturnedVehicle` (annulation des contrats EN_ATTENTE bloqués par un retard), `cancelExpiredPendingContracts` (annulation des réservations jamais démarrées dont la date de fin est passée), `cancelPendingContractsOfDamagedVehicle` (annulation des contrats EN_ATTENTE d'un véhicule en panne, appelée par le listener), `cancelPendingContractsOfDamagedVehicles` (même annulation pour tous les véhicules EN_PANNE, filet de sécurité appelé par le scheduler).
 * [X] VehiculeUseCase (ajouter, consulter, mettre à jour, supprimer, déclarer en panne / remettre disponible) : CRUD + `declareDamaged`, `declareRepaired`.
 * [X] Décision : `ContractUseCase.delete` refuse un contrat EN_COURS ou EN_RETARD (sinon on perd le lien entre le client et le véhicule non restitué).
 * [X] Décision : `VehiculeUseCase.declareDamaged` passe le véhicule EN_PANNE puis publie un VehiculeEnPanneEvent via le port out VehiculeStatutEventPublisher (voir DOM-04, DOM-07). L'annulation des contrats EN_ATTENTE est la réaction à cet événement (LISTENER-01) : le service véhicule ne modifie plus les contrats.
@@ -100,6 +100,7 @@ Cas "Contrôles de dates et de statut" (la date du jour vient du Clock injecté)
 Cas "Temps qui passe" :
 * [X] Si la dateFin d'un contrat EN_COURS est dépassée sans restitution, passer le contrat EN_RETARD (`markLateContracts`).
 * [X] Si ce retard empêche le démarrage d'un contrat suivant (EN_ATTENTE) sur le même véhicule, passer ce contrat suivant ANNULE (`cancelContractsWithUnreturnedVehicle`) à partir de sa dateDebut. La tolérance est de 0 jour après dateFin.
+* [X] Règle ajoutée (le sujet invite à en proposer) : une réservation jamais démarrée dont la dateFin est passée (client absent) passe ANNULE (`cancelExpiredPendingContracts`). Elle ne pourrait plus démarrer (`start` refuse après dateFin) et, restée EN_ATTENTE, elle bloquerait la suppression du client et du véhicule.
 
 
 [DOM-07] Ports out
@@ -206,6 +207,7 @@ Les statuts ne sont jamais saisis par le client de l'API : ils évoluent uniquem
 [SCHEDULER-01] Job planifié ("Clock")
 * [X] Configurer une exécution périodique toutes les X minutes (paramétrable via configuration).
 * [X] Appeler le port in (ContractUseCase) pour détecter les contrats dépassant dateFin (EN_RETARD, `markLateContracts`) puis annuler les contrats suivants incompatibles (ANNULE, `cancelContractsWithUnreturnedVehicle`), dans cet ordre.
+* [X] Étape indépendante : annuler les réservations jamais démarrées dont la dateFin est passée (`cancelExpiredPendingContracts`), journalisées en INFO.
 * [X] Garantir l'idempotence (relancer le scheduler plusieurs fois ne doit pas corrompre les états ni déclencher d'effets de bord indésirables).
 * [X] Filet de sécurité "Véhicule en panne" : à chaque cycle, étape indépendante appelant `ContractUseCase.cancelPendingContractsOfDamagedVehicles`. Sans transaction MongoDB, si le listener échoue, le véhicule reste EN_PANNE mais ses contrats EN_ATTENTE ne sont pas annulés, et `declareDamaged` ne republie pas l'événement (retour anticipé si le véhicule est déjà EN_PANNE). Toute annulation faite par ce filet est journalisée en WARN.
 ---

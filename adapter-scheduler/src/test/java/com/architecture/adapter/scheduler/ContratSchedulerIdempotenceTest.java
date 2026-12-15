@@ -107,6 +107,34 @@ class ContratSchedulerIdempotenceTest {
         assertEquals(1, contrats.saveCalls);
     }
 
+    @Test
+    void expiredBookingIsCancelledOnlyOnce() {
+        // Client absent : réservation jamais démarrée, période entièrement passée.
+        ContratEnMemoire contrats = new ContratEnMemoire();
+        Contrat reservationExpiree = new Contrat(
+                ContractId.generate(), ClientId.generate(), new Immatriculation("AB-123-CD"),
+                LocalDate.of(2026, 3, 1), LocalDate.of(2026, 3, 5), StatutContrat.EN_ATTENTE);
+        contrats.seed(reservationExpiree);
+
+        ContratScheduler scheduler = new ContratScheduler(new ContractService(
+                contrats,
+                new ClientsEnMemoire(),
+                new VehiculesEnMemoire(),
+                new ContratValidator(new VehiculeValidator()),
+                CLOCK));
+
+        scheduler.traiterContrats();
+
+        assertEquals(StatutContrat.ANNULE, contrats.findById(reservationExpiree.getId())
+                .orElseThrow().getStatutContrat());
+        assertEquals(1, contrats.saveCalls);
+
+        scheduler.traiterContrats();
+        scheduler.traiterContrats();
+
+        assertEquals(1, contrats.saveCalls);
+    }
+
     private static final class ContratEnMemoire implements ContratPersistenceProvider {
         private final Map<ContractId, Contrat> valeurs = new HashMap<>();
         private int saveCalls;

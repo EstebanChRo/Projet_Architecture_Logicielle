@@ -90,4 +90,9 @@ public class TransactionalContractUseCase implements ContractUseCase {
     public List<Contrat> cancelPendingContractsOfDamagedVehicles() {
         return executeur.executer(delegue::cancelPendingContractsOfDamagedVehicles);
     }
+
+    @Override
+    public List<Contrat> cancelExpiredPendingContracts() {
+        return executeur.executer(delegue::cancelExpiredPendingContracts);
+    }
 }
