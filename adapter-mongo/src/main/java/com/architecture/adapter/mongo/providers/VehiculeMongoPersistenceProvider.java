@@ -18,6 +18,16 @@ import org.springframework.stereotype.Repository;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * Adapter out MongoDB du port {@link VehiculePersistenceProvider}.
+ * <p>
+ * Pattern Adapter (GoF) : le domaine attend l'interface {@link VehiculePersistenceProvider} (la cible),
+ * que Spring Data n'offre pas telle quelle. Cette classe l'implémente et délègue à
+ * {@link VehiculeMongoRepository} et à {@link MongoOperations} (l'adapté), en traduisant les objets
+ * ({@code Vehicule} / {@code VehiculeEntity}), les identifiants ({@code Immatriculation} / {@code String})
+ * et les erreurs ({@code DuplicateKeyException} devient {@code VehiculeDejaExistantException}).
+ * Changer de base de données revient à écrire un autre adapter, sans toucher au domaine.
+ */
 @Repository
 public class VehiculeMongoPersistenceProvider implements VehiculePersistenceProvider {
     /**

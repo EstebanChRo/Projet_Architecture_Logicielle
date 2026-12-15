@@ -24,6 +24,9 @@ import java.util.Objects;
  * les étapes dans ce fil seulement : un démarrage concurrent qui a lu le véhicule avant la panne
  * n'est pas bloqué (aucune transaction ni verrou entre requêtes). Une erreur est journalisée puis
  * remonte à l'émetteur.
+ * <p>
+ * Pattern Observer : ce listener est l'observateur de {@link VehiculeEnPanneEvent}. Il s'abonne par
+ * {@code @EventListener}, sans que le service véhicule, qui publie l'événement, sache qu'il existe.
  */
 @Component
 public class VehiculeEnPanneEventListener {

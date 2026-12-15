@@ -22,6 +22,9 @@ import java.util.Set;
 
 /**
  * Implémentation du cas d'utilisation métier des véhicules.
+ * <p>
+ * Sujet du pattern Observer : la déclaration de panne publie un {@link VehiculeEnPanneEvent} par le port
+ * {@link VehiculeStatutEventPublisher}, sans connaître les observateurs qui y réagissent.
  */
 public class VehiculeService implements VehiculeUseCase {
     private static final Set<StatutContrat> STATUTS_CONTRAT_ACTIFS = Set.of(

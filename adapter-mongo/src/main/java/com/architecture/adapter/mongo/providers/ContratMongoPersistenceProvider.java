@@ -13,6 +13,12 @@ import org.springframework.stereotype.Repository;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * Adapter out MongoDB du port {@link ContratPersistenceProvider}.
+ * <p>
+ * Pattern Adapter (GoF) : implémente l'interface attendue par le domaine (la cible) en déléguant à
+ * {@link ContratMongoRepository} (l'adapté), et traduit les objets ({@code Contrat} / {@code ContratEntity}).
+ */
 @Repository
 public class ContratMongoPersistenceProvider implements ContratPersistenceProvider {
     private final ContratMongoRepository repository;

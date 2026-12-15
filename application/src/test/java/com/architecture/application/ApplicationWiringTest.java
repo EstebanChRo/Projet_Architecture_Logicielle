@@ -6,7 +6,7 @@ import com.architecture.adapter.mongo.providers.ContratMongoPersistenceProvider;
 import com.architecture.adapter.mongo.providers.VehiculeMongoPersistenceProvider;
 import com.architecture.adapter.scheduler.ContratScheduler;
 import com.architecture.adapter.writer.VehiculeStatutSpringEventPublisher;
-import com.architecture.application.transaction.TransactionalContractUseCase;
+import com.architecture.application.transaction.TransactionalContractUseCaseDecorator;
 import com.architecture.port.in.ClientUseCase;
 import com.architecture.port.in.ContractUseCase;
 import com.architecture.port.in.VehiculeUseCase;
@@ -51,7 +51,7 @@ class ApplicationWiringTest {
     @Test
     void exposesEachDomainServiceOnlyThroughItsPortIn() {
         assertThat(singleBean(ClientUseCase.class)).isInstanceOf(ClientService.class);
-        assertThat(singleBean(ContractUseCase.class)).isInstanceOf(TransactionalContractUseCase.class);
+        assertThat(singleBean(ContractUseCase.class)).isInstanceOf(TransactionalContractUseCaseDecorator.class);
         assertThat(singleBean(VehiculeUseCase.class)).isInstanceOf(VehiculeService.class);
     }
 
