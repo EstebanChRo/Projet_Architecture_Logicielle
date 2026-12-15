@@ -16,6 +16,14 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * Adapter out MongoDB du port {@link ClientPersistenceProvider}.
+ * <p>
+ * Pattern Adapter (GoF) : implémente l'interface attendue par le domaine (la cible) en déléguant à
+ * {@link ClientMongoRepository} (l'adapté). Il traduit les objets ({@code Client} / {@code ClientEntity})
+ * et les erreurs : une violation d'index unique devient {@code PermisDejaUtiliseException} ou
+ * {@code ClientDejaExistantException}.
+ */
 @Repository
 public class ClientMongoPersistenceProvider implements ClientPersistenceProvider {
     private final ClientMongoRepository repository;

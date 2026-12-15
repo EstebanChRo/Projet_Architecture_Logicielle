@@ -20,6 +20,10 @@ import java.util.Objects;
  * de {@link #publish(VehiculeEnPanneEvent)}. Une exception levée par un listener est journalisée avec
  * le contexte de l'événement puis relancée telle quelle, pour que l'appelant conserve le type de
  * l'exception métier.
+ * <p>
+ * Pattern Adapter (GoF) : la cible est le port {@link VehiculeStatutEventPublisher}, l'adapté est
+ * {@link ApplicationEventPublisher}. Le bus Spring sert aussi de canal au pattern Observer : il remet
+ * l'événement aux observateurs abonnés (le listener de l'adapter-listener), que le domaine ne connaît pas.
  */
 @Component
 public class VehiculeStatutSpringEventPublisher implements VehiculeStatutEventPublisher {

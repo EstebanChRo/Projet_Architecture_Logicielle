@@ -21,6 +21,11 @@ import java.util.function.Supplier;
  * <p>
  * Si une transaction est déjà ouverte (appel imbriqué, par exemple depuis un listener), l'opération
  * s'y joint sans rejeu : c'est à la transaction la plus externe de rejouer.
+ * <p>
+ * Pattern Strategy : la manière d'ouvrir une transaction ({@link TransactionOperations}) et le critère
+ * d'erreur transitoire ({@code Predicate<Throwable>}) sont reçus par constructeur. L'exécuteur ne sait
+ * rien de MongoDB : {@code TransactionConfiguration} lui fournit ces deux stratégies, un test peut lui en
+ * donner d'autres.
  */
 public class ExecuteurTransactionnel {
     private static final Logger LOGGER = LoggerFactory.getLogger(ExecuteurTransactionnel.class);
