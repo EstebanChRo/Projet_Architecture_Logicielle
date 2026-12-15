@@ -1,7 +1,7 @@
 package com.architecture.application.config;
 
 import com.architecture.application.transaction.ExecuteurTransactionnel;
-import com.architecture.application.transaction.TransactionalContractUseCase;
+import com.architecture.application.transaction.TransactionalContractUseCaseDecorator;
 import com.architecture.port.in.ClientUseCase;
 import com.architecture.port.in.ContractUseCase;
 import com.architecture.port.in.VehiculeUseCase;
@@ -31,7 +31,7 @@ import java.time.ZoneId;
  * scheduler) ne peuvent injecter que {@link ClientUseCase}, {@link ContractUseCase} et
  * {@link VehiculeUseCase}, jamais l'implémentation concrète.
  * <p>
- * {@link ContractUseCase} est enveloppé dans {@link TransactionalContractUseCase} : la frontière
+ * {@link ContractUseCase} est enveloppé dans {@link TransactionalContractUseCaseDecorator} : la frontière
  * transactionnelle reste hors du domaine.
  */
 @Configuration(proxyBeanMethods = false)
@@ -95,6 +95,6 @@ public class DomainConfiguration {
             ExecuteurTransactionnel executeurTransactionnel) {
         ContractService service = new ContractService(contratPersistenceProvider, clientPersistenceProvider,
                 vehiculePersistenceProvider, contratValidator, clock);
-        return new TransactionalContractUseCase(service, executeurTransactionnel);
+        return new TransactionalContractUseCaseDecorator(service, executeurTransactionnel);
     }
 }

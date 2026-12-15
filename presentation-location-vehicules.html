@@ -324,7 +324,7 @@ svg text{font-family:var(--sans)}
   <h2>Réserver : une transaction par véhicule, rejouée en cas de conflit</h2>
   <div class="cols c-wide">
     <ol class="steps" style="list-style:none">
-      <li><span class="step-n">1</span><span><code>TransactionalContractUseCase</code> ouvre une transaction MongoDB autour de l'appel</span></li>
+      <li><span class="step-n">1</span><span><code>TransactionalContractUseCaseDecorator</code> ouvre une transaction MongoDB autour de l'appel</span></li>
       <li><span class="step-n">2</span><span>Le domaine vérifie la date, le client, le véhicule louable</span></li>
       <li><span class="step-n">3</span><span>Il « verrouille » le véhicule : l'adapter écrit sur son document</span></li>
       <li><span class="step-n">4</span><span>Il vérifie l'absence de chevauchement, puis enregistre</span></li>
@@ -429,7 +429,7 @@ svg text{font-family:var(--sans)}
   <table>
     <tr><th style="width:18%">Pattern</th><th style="width:46%">Où, dans le code</th><th>Ce qu'il nous apporte</th></tr>
     <tr><td class="k">Adapter<br><span class="small">structure</span></td><td><code>VehiculeMongoPersistenceProvider</code> implémente le port out <code>VehiculePersistenceProvider</code> et délègue à Spring Data. Même chose pour le bus d'événements Spring.</td><td>Le domaine fixe l'interface, la technique s'y plie : changer de base, c'est changer d'adapter.</td></tr>
-    <tr><td class="k">Decorator<br><span class="small">structure</span></td><td><code>TransactionalContractUseCase</code> enveloppe <code>ContractService</code> sous la même interface <code>ContractUseCase</code>.</td><td>Transaction et rejeu ajoutés sans toucher au métier (diapositive 8).</td></tr>
+    <tr><td class="k">Decorator<br><span class="small">structure</span></td><td><code>TransactionalContractUseCaseDecorator</code> enveloppe <code>ContractService</code> sous la même interface <code>ContractUseCase</code>.</td><td>Transaction et rejeu ajoutés sans toucher au métier (diapositive 8).</td></tr>
     <tr><td class="k">Observer<br><span class="small">comportement</span></td><td><code>VehiculeService</code> publie <code>VehiculeEnPanneEvent</code> ; <code>VehiculeEnPanneEventListener</code> y est abonné.</td><td>Les véhicules ne dépendent pas des contrats (diapositive 9).</td></tr>
     <tr><td class="k">Strategy<br><span class="small">comportement</span></td><td>La <code>Clock</code> injectée : système en production, fixe en test. <code>ExecuteurTransactionnel</code> reçoit son critère d'erreur transitoire.</td><td>Un comportement change sans modifier la classe qui l'utilise.</td></tr>
   </table>
