@@ -116,7 +116,7 @@ Cas "Temps qui passe" :
 
 [APP-02] Point d'entrée & configuration
 * [X] Classe main annotée @SpringBootApplication : scan des adapters (controllers, listeners, scheduler, providers) et activation de @EnableScheduling : `LocationApplication` (package racine `com.architecture`) et `SchedulingConfiguration` (désactivable par `scheduler.actif=false`).
-* [X] application.yml : URI MongoDB (`MONGODB_URI`), fréquence X du scheduler et autres paramètres techniques. MongoDB local : `docker compose up -d` (`compose.yaml`).
+* [X] application.yml : URI MongoDB (`MONGODB_URI`), fréquence X du scheduler et autres paramètres techniques. MongoDB local : `docker compose up -d` (`compose.yaml`). MongoDB tourne en replica set à un nœud (`rs0`, initialisé par le healthcheck) : les transactions l'exigent.
 
 [APP-03] Règles de dépendance
 * [X] domain ne dépend de rien ; chaque adapter ne dépend que de domain (jamais d'un autre adapter) ; seul application dépend de domain et de tous les adapters. Le faire respecter par la structure des modules Maven/Gradle (ArchUnit en option) : structure Maven + `ArchitectureTest` (ArchUnit), qui vérifie aussi que les adapters passent par les ports et jamais par les services concrets.

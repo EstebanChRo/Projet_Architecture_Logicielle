@@ -2,6 +2,10 @@
 # lancée hors conteneur (mvn spring-boot:run, IDE). Ne pas utiliser en dehors d'un poste de développement.
 #
 #   docker compose -f compose.yaml -f compose.dev.yaml up -d mongodb
+#
+# Le membre du replica set s'annonce sous le nom « mongodb:27017 », inconnu de l'hôte : l'application
+# lancée hors conteneur se connecte donc en connexion directe (directConnection=true, URI par défaut
+# de application.yml).
 services:
   mongodb:
     ports:

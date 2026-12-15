@@ -6,6 +6,7 @@ import com.architecture.adapter.mongo.providers.ContratMongoPersistenceProvider;
 import com.architecture.adapter.mongo.providers.VehiculeMongoPersistenceProvider;
 import com.architecture.adapter.scheduler.ContratScheduler;
 import com.architecture.adapter.writer.VehiculeStatutSpringEventPublisher;
+import com.architecture.application.transaction.TransactionalContractUseCase;
 import com.architecture.port.in.ClientUseCase;
 import com.architecture.port.in.ContractUseCase;
 import com.architecture.port.in.VehiculeUseCase;
@@ -18,12 +19,13 @@ import com.architecture.rest.common.RestExceptionHandler;
 import com.architecture.rest.contrat.ContratController;
 import com.architecture.rest.vehicule.VehiculeController;
 import com.architecture.service.ClientService;
-import com.architecture.service.ContractService;
 import com.architecture.service.VehiculeService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.ApplicationContext;
+import org.springframework.data.mongodb.MongoTransactionManager;
+import org.springframework.transaction.PlatformTransactionManager;
 
 import java.time.Clock;
 import java.time.ZoneId;
@@ -49,7 +51,7 @@ class ApplicationWiringTest {
     @Test
     void exposesEachDomainServiceOnlyThroughItsPortIn() {
         assertThat(singleBean(ClientUseCase.class)).isInstanceOf(ClientService.class);
-        assertThat(singleBean(ContractUseCase.class)).isInstanceOf(ContractService.class);
+        assertThat(singleBean(ContractUseCase.class)).isInstanceOf(TransactionalContractUseCase.class);
         assertThat(singleBean(VehiculeUseCase.class)).isInstanceOf(VehiculeService.class);
     }
 
@@ -70,6 +72,11 @@ class ApplicationWiringTest {
         singleBean(RestExceptionHandler.class);
         singleBean(VehiculeEnPanneEventListener.class);
         singleBean(ContratScheduler.class);
+    }
+
+    @Test
+    void wiresMongoTransactionManager() {
+        assertThat(singleBean(PlatformTransactionManager.class)).isInstanceOf(MongoTransactionManager.class);
     }
 
     @Test

@@ -3,11 +3,16 @@ package com.architecture.adapter.mongo.providers;
 import com.architecture.adapter.mongo.entities.VehiculeEntity;
 import com.architecture.adapter.mongo.mapper.VehiculeEntityMapper;
 import com.architecture.adapter.mongo.repositories.VehiculeMongoRepository;
+import com.architecture.exception.RessourceIntrouvableException;
 import com.architecture.exception.VehiculeDejaExistantException;
 import com.architecture.model.Immatriculation;
 import com.architecture.model.Vehicule;
 import com.architecture.port.out.VehiculePersistenceProvider;
 import org.springframework.dao.DuplicateKeyException;
+import org.springframework.data.mongodb.core.MongoOperations;
+import org.springframework.data.mongodb.core.query.Criteria;
+import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -15,10 +20,19 @@ import java.util.Optional;
 
 @Repository
 public class VehiculeMongoPersistenceProvider implements VehiculePersistenceProvider {
-    private final VehiculeMongoRepository repository;
+    /**
+     * Champ technique du document véhicule, absent de l'entité : il n'existe que pour être écrit par
+     * {@link #verrouillerPourReservation(Immatriculation)}. Une sauvegarde complète du véhicule le
+     * retire, ce qui est sans conséquence : seule compte l'écriture sur le document.
+     */
+    static final String CHAMP_VERROU_RESERVATION = "verrouReservation";
 
-    public VehiculeMongoPersistenceProvider(VehiculeMongoRepository repository) {
+    private final VehiculeMongoRepository repository;
+    private final MongoOperations mongoOperations;
+
+    public VehiculeMongoPersistenceProvider(VehiculeMongoRepository repository, MongoOperations mongoOperations) {
         this.repository = repository;
+        this.mongoOperations = mongoOperations;
     }
 
     @Override
@@ -36,6 +50,23 @@ public class VehiculeMongoPersistenceProvider implements VehiculePersistenceProv
     public Vehicule save(Vehicule vehicule) {
         VehiculeEntity saved = repository.save(VehiculeEntityMapper.toDocument(vehicule));
         return VehiculeEntityMapper.toDomain(saved);
+    }
+
+    /**
+     * Écrit sur le document du véhicule. Dans une transaction MongoDB (voir
+     * {@link com.architecture.adapter.mongo.config.MongoTransactionConfiguration}), deux transactions
+     * qui écrivent le même document entrent en conflit ({@code WriteConflict}, erreur transitoire) :
+     * la seconde est annulée puis rejouée, et voit alors le contrat enregistré par la première.
+     */
+    @Override
+    public void verrouillerPourReservation(Immatriculation immatriculation) {
+        Query query = Query.query(Criteria.where("_id").is(immatriculation.toString()));
+        long trouves = mongoOperations.updateFirst(
+                query, new Update().inc(CHAMP_VERROU_RESERVATION, 1), VehiculeEntity.class)
+                .getMatchedCount();
+        if (trouves == 0) {
+            throw new RessourceIntrouvableException("Véhicule introuvable : " + immatriculation);
+        }
     }
 
     @Override

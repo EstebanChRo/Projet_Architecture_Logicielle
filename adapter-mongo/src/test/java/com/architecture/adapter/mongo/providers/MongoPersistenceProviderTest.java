@@ -18,6 +18,7 @@ import com.architecture.model.Vehicule;
 import com.architecture.exception.VehiculeDejaExistantException;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DuplicateKeyException;
+import org.springframework.data.mongodb.core.MongoOperations;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -69,7 +70,7 @@ class MongoPersistenceProviderTest {
     @Test
     void vehiculeProviderMapsAndDelegatesPersistenceOperations() {
         VehiculeMongoRepository repository = mock(VehiculeMongoRepository.class);
-        VehiculeMongoPersistenceProvider provider = new VehiculeMongoPersistenceProvider(repository);
+        VehiculeMongoPersistenceProvider provider = new VehiculeMongoPersistenceProvider(repository, mock(MongoOperations.class));
         VehiculeEntity entity = new VehiculeEntity(
                 IMMATRICULATION, "Renault", "Clio", "Essence", "Noir", "2020-05-06", "DISPONIBLE");
         Vehicule vehicule = vehicule(entity);
@@ -94,7 +95,7 @@ class MongoPersistenceProviderTest {
     @Test
     void vehiculeProviderUsesInsertForCreateAndSaveForUpdates() {
         VehiculeMongoRepository repository = mock(VehiculeMongoRepository.class);
-        VehiculeMongoPersistenceProvider provider = new VehiculeMongoPersistenceProvider(repository);
+        VehiculeMongoPersistenceProvider provider = new VehiculeMongoPersistenceProvider(repository, mock(MongoOperations.class));
         VehiculeEntity entity = new VehiculeEntity(
                 IMMATRICULATION, "Renault", "Clio", "Essence", "Noir", "2020-05-06", "DISPONIBLE");
         Vehicule vehicule = vehicule(entity);
@@ -112,7 +113,7 @@ class MongoPersistenceProviderTest {
     @Test
     void vehiculeProviderTranslatesDuplicateCreate() {
         VehiculeMongoRepository repository = mock(VehiculeMongoRepository.class);
-        VehiculeMongoPersistenceProvider provider = new VehiculeMongoPersistenceProvider(repository);
+        VehiculeMongoPersistenceProvider provider = new VehiculeMongoPersistenceProvider(repository, mock(MongoOperations.class));
         Vehicule vehicule = vehicule(new VehiculeEntity(
                 IMMATRICULATION, "Renault", "Clio", "Essence", "Noir", "2020-05-06", "DISPONIBLE"));
         when(repository.insert(any(VehiculeEntity.class)))

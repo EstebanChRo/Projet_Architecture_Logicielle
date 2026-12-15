@@ -6,6 +6,7 @@ import com.architecture.adapter.mongo.repositories.ClientMongoRepository;
 import com.architecture.adapter.mongo.repositories.VehiculeMongoRepository;
 import com.architecture.exception.ClientDejaExistantException;
 import com.architecture.exception.PermisDejaUtiliseException;
+import com.architecture.exception.RessourceIntrouvableException;
 import com.architecture.exception.VehiculeDejaExistantException;
 import com.architecture.model.Client;
 import com.architecture.model.ClientId;
@@ -15,9 +16,11 @@ import com.architecture.model.StatutVehicule;
 import com.architecture.model.Vehicule;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.bson.Document;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.data.mongo.DataMongoTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.junit.jupiter.Container;
@@ -51,6 +54,9 @@ class MongoPersistenceIntegrationTest {
 
     @Autowired
     private VehiculeMongoPersistenceProvider vehiculeProvider;
+
+    @Autowired
+    private MongoTemplate mongoTemplate;
 
     @DynamicPropertySource
     static void configureMongo(DynamicPropertyRegistry registry) {
@@ -99,6 +105,22 @@ class MongoPersistenceIntegrationTest {
         vehiculeProvider.save(update);
         assertEquals("Mégane", vehiculeProvider.findByImmatriculation(
                 update.getImmatriculation()).orElseThrow().getModele());
+    }
+
+    @Test
+    void lockingVehicleForBookingWritesItsDocumentAndRejectsUnknownVehicle() {
+        Vehicule vehicle = vehicle("AB-123-CD", "Clio");
+        vehiculeProvider.create(vehicle);
+
+        vehiculeProvider.verrouillerPourReservation(vehicle.getImmatriculation());
+        vehiculeProvider.verrouillerPourReservation(vehicle.getImmatriculation());
+
+        Document document = mongoTemplate.getCollection("vehicules").find(new Document("_id", "AB-123-CD")).first();
+        assertEquals(2, document.getInteger("verrouReservation"));
+        assertEquals("Clio", vehiculeProvider.findByImmatriculation(
+                vehicle.getImmatriculation()).orElseThrow().getModele());
+        assertThrows(RessourceIntrouvableException.class,
+                () -> vehiculeProvider.verrouillerPourReservation(new Immatriculation("ZZ-999-ZZ")));
     }
 
     @Test

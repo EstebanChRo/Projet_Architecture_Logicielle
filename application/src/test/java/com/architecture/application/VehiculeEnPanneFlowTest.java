@@ -14,6 +14,7 @@ import com.architecture.port.out.VehiculePersistenceProvider;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.time.LocalDate;
@@ -29,7 +30,7 @@ import static org.mockito.AdditionalAnswers.returnsFirstArg;
 /**
  * Vérifie le câblage de bout en bout du cas "véhicule en panne" dans le contexte Spring réel :
  * domaine → port out writer → bus Spring → adapter listener → port in ContractUseCase → domaine.
- * Seule la persistance est simulée, pour ne pas dépendre de MongoDB.
+ * Seules la persistance et les transactions sont simulées, pour ne pas dépendre de MongoDB.
  */
 @SpringBootTest(properties = {
         "spring.data.mongodb.auto-index-creation=false",
@@ -49,6 +50,10 @@ class VehiculeEnPanneFlowTest {
 
     @MockitoBean
     private ClientPersistenceProvider clientPersistenceProvider;
+
+    /** Pas de MongoDB : le gestionnaire de transactions simulé ne fait rien. */
+    @MockitoBean
+    private PlatformTransactionManager transactionManager;
 
     @Test
     void declaringVehicleDamagedCancelsItsPendingContractsThroughTheListener() {

@@ -3,8 +3,9 @@ spring:
     name: location-vehicules
   data:
     mongodb:
-      # Surchargeable par la variable d'environnement MONGODB_URI.
-      uri: ${MONGODB_URI:mongodb://localhost:27017/location}
+      # Surchargeable par la variable d'environnement MONGODB_URI. MongoDB doit tourner en replica set
+      # (transactions) ; directConnection permet de joindre depuis l'hôte le replica set de compose.dev.yaml.
+      uri: ${MONGODB_URI:mongodb://localhost:27017/location?directConnection=true}
       # Crée les index uniques (client, permis, immatriculation) au démarrage.
       auto-index-creation: true
 

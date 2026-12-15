@@ -197,6 +197,11 @@ class ContratSchedulerIdempotenceTest {
         private final Map<Immatriculation, Vehicule> valeurs = new HashMap<>();
 
         @Override
+        public void verrouillerPourReservation(Immatriculation immatriculation) {
+            // Exécution sur un seul thread : aucun verrou nécessaire.
+        }
+
+        @Override
         public Vehicule create(Vehicule vehicule) {
             valeurs.put(vehicule.getImmatriculation(), vehicule);
             return vehicule;
