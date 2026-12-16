@@ -1,68 +1,34 @@
 package com.architecture.validation;
 
-import com.architecture.exception.ChevauchementLocationException;
-import com.architecture.model.Contrat;
-import com.architecture.model.StatutContrat;
-import com.architecture.model.Vehicule;
+import com.architecture.validation.contrat.AbsenceChevauchementEtape;
+import com.architecture.validation.contrat.DateDebutNonPasseeEtape;
+import com.architecture.validation.contrat.DemandeReservation;
+import com.architecture.validation.contrat.VehiculeLouableEtape;
 
-import java.time.LocalDate;
 import java.util.Objects;
-import java.util.Optional;
 
+/**
+ * Règles de validation d'une réservation (création ou modification d'un contrat).
+ * <p>
+ * Pattern Chain of Responsibility : les règles sont des étapes ({@link EtapeValidation}) assemblées une
+ * seule fois, dans ce constructeur, puis seulement parcourues. Ce validator est une instance unique,
+ * partagée entre les requêtes : la chaîne n'est jamais exposée ni modifiée après sa construction.
+ * <p>
+ * Ordre des étapes : les règles qui ne regardent que la demande d'abord, le chevauchement, qui compare
+ * aux autres contrats, en dernier. La première règle non respectée arrête la validation.
+ */
 public class ContratValidator {
-    private final VehiculeValidator vehiculeValidator;
+    private final EtapeValidation<DemandeReservation> chaineReservation;
 
     public ContratValidator(VehiculeValidator vehiculeValidator) {
-        this.vehiculeValidator = Objects.requireNonNull(
-                vehiculeValidator, "Le validateur de véhicule est obligatoire");
+        Objects.requireNonNull(vehiculeValidator, "Le validateur de véhicule est obligatoire");
+        EtapeValidation<DemandeReservation> tete = new DateDebutNonPasseeEtape();
+        this.chaineReservation = tete
+                .puis(new VehiculeLouableEtape(vehiculeValidator))
+                .puis(new AbsenceChevauchementEtape());
     }
 
-    public void validerCreation(
-            Contrat contrat,
-            Vehicule vehicule,
-            Optional<Contrat> contratExistant,
-            LocalDate dateActuelle) {
-        Objects.requireNonNull(contrat, "Le contrat à valider est obligatoire");
-        Objects.requireNonNull(vehicule, "Le véhicule du contrat est obligatoire");
-        Objects.requireNonNull(contratExistant, "Le candidat contrat existant est obligatoire");
-        Objects.requireNonNull(dateActuelle, "La date de référence est obligatoire");
-        if (!contrat.getVehiculeId().equals(vehicule.getImmatriculation())) {
-            throw new IllegalArgumentException("Le véhicule fourni ne correspond pas au contrat");
-        }
-        vehiculeValidator.validerLouable(vehicule);
-        contratExistant.ifPresent(existant -> validerAbsenceChevauchement(contrat, existant, dateActuelle));
-    }
-
-    public void validerAbsenceChevauchement(
-            Contrat contrat, Contrat existant, LocalDate dateActuelle) {
-        Objects.requireNonNull(contrat, "Le contrat à valider est obligatoire");
-        Objects.requireNonNull(existant, "Le contrat existant est obligatoire");
-        Objects.requireNonNull(dateActuelle, "La date de référence est obligatoire");
-        if (!contrat.bloqueLeVehicule()) {
-            return;
-        }
-
-        if (estMemeEnregistrement(contrat, existant)
-                || !existant.bloqueLeVehicule()
-                || !memeVehicule(contrat, existant)) {
-            return;
-        }
-
-        LocalDate finOccupation = existant.getStatutContrat() == StatutContrat.EN_RETARD
-                && dateActuelle.isAfter(existant.getDateFin())
-                ? dateActuelle
-                : existant.getDateFin();
-        if (contrat.chevauche(existant.getDateDebut(), finOccupation)) {
-            throw new ChevauchementLocationException(
-                    "Une location active existe déjà pour ce véhicule sur cette période");
-        }
-    }
-
-    private boolean memeVehicule(Contrat premier, Contrat second) {
-        return premier.getVehiculeId().equals(second.getVehiculeId());
-    }
-
-    private boolean estMemeEnregistrement(Contrat contrat, Contrat existant) {
-        return contrat == existant || contrat.getId().equals(existant.getId());
+    public void validerReservation(DemandeReservation demande) {
+        chaineReservation.valider(demande);
     }
 }
