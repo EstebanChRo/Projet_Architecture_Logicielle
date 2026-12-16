@@ -59,7 +59,7 @@ public class ContractService implements ContractUseCase {
     public Contrat create(Contrat contrat) {
         Objects.requireNonNull(contrat, "Le contrat à créer est obligatoire");
         LocalDate aujourdhui = dateActuelle();
-        trouverClient(contrat.getClientId());
+        Client client = trouverClient(contrat.getClientId());
         Vehicule vehicule = trouverVehicule(contrat.getVehiculeId());
         Contrat nouveauContrat = new Contrat(
                 ContractId.generate(),
@@ -68,7 +68,7 @@ public class ContractService implements ContractUseCase {
                 contrat.getDateDebut(),
                 contrat.getDateFin(),
                 StatutContrat.EN_ATTENTE);
-        validerReservation(nouveauContrat, vehicule, aujourdhui);
+        validerReservation(nouveauContrat, client, vehicule, aujourdhui);
         return contratPersistenceProvider.save(nouveauContrat);
     }
 
@@ -91,14 +91,14 @@ public class ContractService implements ContractUseCase {
         }
 
         LocalDate aujourdhui = dateActuelle();
-        trouverClient(contrat.getClientId());
+        Client client = trouverClient(contrat.getClientId());
         Vehicule vehicule = trouverVehicule(contrat.getVehiculeId());
         Contrat contratModifie = existant.modifierDetails(
                 contrat.getClientId(),
                 contrat.getVehiculeId(),
                 contrat.getDateDebut(),
                 contrat.getDateFin());
-        validerReservation(contratModifie, vehicule, aujourdhui);
+        validerReservation(contratModifie, client, vehicule, aujourdhui);
         return contratPersistenceProvider.save(contratModifie);
     }
 
@@ -261,10 +261,11 @@ public class ContractService implements ContractUseCase {
      * véhicule entrent alors en conflit, et la rejouée voit le contrat enregistré par l'autre. Dans une
      * transaction, une réservation refusée annule aussi l'écriture du verrou.
      */
-    private void validerReservation(Contrat contrat, Vehicule vehicule, LocalDate aujourdhui) {
+    private void validerReservation(Contrat contrat, Client client, Vehicule vehicule, LocalDate aujourdhui) {
         vehiculePersistenceProvider.verrouillerPourReservation(contrat.getVehiculeId());
         List<Contrat> contratsDuVehicule = contratPersistenceProvider.findByVehiculeId(contrat.getVehiculeId());
-        validator.validerReservation(new DemandeReservation(contrat, vehicule, contratsDuVehicule, aujourdhui));
+        validator.validerReservation(new DemandeReservation(
+                contrat, client, vehicule, contratsDuVehicule, aujourdhui));
     }
 
     private Client trouverClient(ClientId id) {

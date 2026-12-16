@@ -1,6 +1,7 @@
 package com.architecture.validation;
 
 import com.architecture.validation.contrat.AbsenceChevauchementEtape;
+import com.architecture.validation.contrat.ClientMajeurEtape;
 import com.architecture.validation.contrat.DateDebutNonPasseeEtape;
 import com.architecture.validation.contrat.DemandeReservation;
 import com.architecture.validation.contrat.VehiculeLouableEtape;
@@ -24,6 +25,7 @@ public class ContratValidator {
         Objects.requireNonNull(vehiculeValidator, "Le validateur de véhicule est obligatoire");
         EtapeValidation<DemandeReservation> tete = new DateDebutNonPasseeEtape();
         this.chaineReservation = tete
+                .puis(new ClientMajeurEtape())
                 .puis(new VehiculeLouableEtape(vehiculeValidator))
                 .puis(new AbsenceChevauchementEtape());
     }
