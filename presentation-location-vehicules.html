@@ -42,6 +42,15 @@ ul.plain li::before{content:"";position:absolute;left:0;top:.62em;width:12px;hei
 .tag{display:inline-block;font-family:var(--cond);font-weight:600;font-size:22px;border-radius:6px;padding:2px 12px;margin:0 6px 8px 0}
 .t-in{background:var(--plate-soft);color:var(--plate)}.t-out{background:var(--signal-soft);color:#7A5600}.t-dom{background:var(--domain-soft);color:var(--domain)}
 .pkg td{font-size:22px;padding:10px 20px;line-height:1.3}.pkg code{font-size:.86em;border:none;background:none;padding:0;color:var(--plate)}.pkg td.k code{font-weight:600}
+pre.code{background:#14213D;color:#E6EAF2;border-radius:14px;padding:26px 30px;font-family:var(--mono);font-size:17.5px;line-height:1.5;white-space:pre;overflow:hidden;margin:0}
+pre.code .kw{color:#8FB2FF}pre.code .an{color:#F2B200}pre.code .st{color:#9FD9C6}pre.code .ty{color:#FFFFFF;font-weight:600}pre.code .cm{color:#8B98B3;font-style:italic}
+.codecols{display:grid;grid-template-columns:.78fr 1.22fr;gap:44px;flex:1;min-height:0;align-items:start}
+.codecols .panel p,.codecols li{font-size:24px}
+.role{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:23px;margin-top:10px}.role b{font-family:var(--cond);font-weight:600;color:var(--plate);font-size:24px}
+.demo{display:grid;grid-template-columns:repeat(3,1fr);gap:30px;flex:1;min-height:0}
+.demo .panel h3{display:flex;gap:14px;align-items:baseline}.demo .panel h3 span{color:var(--plate);font-weight:700}
+.req{font-family:var(--mono);font-size:20px;background:var(--paper);border-radius:8px;padding:10px 12px;margin:10px 0 14px;display:block;line-height:1.45;white-space:pre-wrap}
+.res{border-top:1px solid var(--line);padding-top:12px;margin-top:6px}
 table{border-collapse:collapse;width:100%;font-size:24px;background:var(--white);border-radius:14px;overflow:hidden;box-shadow:0 0 0 1px var(--line)}
 th{font-family:var(--cond);font-weight:600;font-size:26px;text-align:left;background:var(--ink);color:var(--white);padding:14px 22px}
 td{padding:13px 22px;border-top:1px solid var(--line);vertical-align:top;line-height:1.35}
@@ -105,33 +114,6 @@ svg text{font-family:var(--sans)}
     <h1>Location de véhicules : une API en architecture hexagonale</h1>
     <p class="sub">Clients, parc de véhicules et contrats de location. Java 21, Spring Boot 3.4, MongoDB.</p>
   <p class="team"><b>Esteban Chollet-&zwnj;-Rodriguez, Adem Dribek, Adam Darrot</b><br>Architecture logicielle, IMT Nord Europe, décembre 2026</p>
-  </div>
-</section>
-
-<!-- 2. Besoin -->
-<section class="slide">
-  <h2>Le sujet : gérer les clients, le parc et les contrats d'une agence de location</h2>
-  <div class="cols c3" style="flex:none;margin-bottom:34px">
-    <div class="panel"><h3>Clients</h3><p>Nom, prénom, date de naissance, numéro de permis, adresse.</p></div>
-    <div class="panel"><h3>Véhicules</h3><p>Marque, modèle, motorisation, couleur, immatriculation, date d'acquisition, état.</p></div>
-    <div class="panel"><h3>Contrats</h3><p>Un client, un véhicule, une date de début, une date de fin, un état.</p></div>
-  </div>
-  <div class="cols c2" style="gap:56px">
-    <div><h3 class="state" style="font-size:34px;margin-bottom:14px">Règles métier</h3>
-      <ul class="plain rule-list">
-        <li>Un client est unique (nom, prénom, date de naissance)</li>
-        <li>Deux clients ne partagent pas un permis</li>
-        <li>Un véhicule est unique par immatriculation</li>
-        <li>Un véhicule n'a qu'un client sur une période</li>
-        <li>Un véhicule en panne ne se loue pas</li>
-      </ul></div>
-    <div><h3 class="state" style="font-size:34px;margin-bottom:14px">Le temps qui passe</h3>
-      <ul class="plain rule-list">
-        <li>Panne : les réservations en attente sont annulées</li>
-        <li>Pas de retour à la date de fin : contrat en retard</li>
-        <li>Retard qui bloque le contrat suivant : celui-ci est annulé</li>
-        <li style="color:var(--muted)">Et les règles manquantes, à proposer</li>
-      </ul></div>
   </div>
 </section>
 
@@ -223,59 +205,6 @@ svg text{font-family:var(--sans)}
     <text x="135" y="108" text-anchor="middle" font-size="21" fill="#1D3D9E" font-weight="600">Adapters IN</text>
     <text x="1257" y="206" text-anchor="middle" font-size="21" fill="#7A5600" font-weight="600">Adapters OUT</text>
   </svg>
-  </div>
-</section>
-
-<!-- 5. Modules -->
-<section class="slide">
-  <h2>Sept modules Maven, toutes les dépendances vers le domaine</h2>
-  <div class="cols c-wide">
-    <table>
-      <tr><th>Module</th><th>Rôle</th></tr>
-      <tr><td class="k"><span class="tag t-dom">domain</span></td><td>Modèle, règles, ports IN et OUT</td></tr>
-      <tr><td class="k"><span class="tag t-in">adapter-rest</span></td><td>Controllers, DTO, erreurs HTTP</td></tr>
-      <tr><td class="k"><span class="tag t-in">adapter-listener</span></td><td>Réagit à la panne d'un véhicule</td></tr>
-      <tr><td class="k"><span class="tag t-in">adapter-scheduler</span></td><td>Retards, annulations, filet de sécurité</td></tr>
-      <tr><td class="k"><span class="tag t-out">adapter-mongo</span></td><td>Persistance, index uniques, verrou</td></tr>
-      <tr><td class="k"><span class="tag t-out">adapter-writer</span></td><td>Publie les événements</td></tr>
-      <tr><td class="k"><span class="tag" style="background:#E6E9EF">application</span></td><td>Assemble, configure, pose les transactions</td></tr>
-    </table>
-    <div>
-      <h3 class="state" style="font-size:34px;margin-bottom:16px">Les règles, et qui les fait respecter</h3>
-      <ul class="plain">
-        <li><b>domain</b> ne dépend de rien</li>
-        <li>Un adapter ne dépend que de <b>domain</b>, jamais d'un autre adapter</li>
-        <li>Seul <b>application</b> dépend de tout</li>
-        <li>Les adapters injectent les ports, jamais les services</li>
-      </ul>
-      <p class="small" style="margin-top:22px"><b style="color:var(--ink)">Maven</b> : un import interdit ne compile pas.<br><b style="color:var(--ink)">ArchUnit</b> : vérifie ce que Maven ne voit pas, comme injecter <code>ContractService</code> au lieu de <code>ContractUseCase</code>.</p>
-    </div>
-  </div>
-</section>
-
-<!-- 6. Module domain -->
-<section class="slide">
-  <h2>Le module domain : tout le métier, en Java pur</h2>
-  <div class="cols c-wide">
-    <table class="pkg">
-      <tr><th style="width:30%">Package</th><th>Ce qu'il contient</th></tr>
-      <tr><td class="k"><code>model</code></td><td><code>Client</code>, <code>Vehicule</code>, <code>Contrat</code> ; objets valeur <code>Immatriculation</code>, <code>NumPermis</code>, <code>ClientId</code>, <code>ContractId</code></td></tr>
-      <tr><td class="k"><code>port.in</code></td><td>Ce que l'application sait faire : <code>ClientUseCase</code>, <code>VehiculeUseCase</code>, <code>ContractUseCase</code></td></tr>
-      <tr><td class="k"><code>port.out</code></td><td>Ce dont le domaine a besoin : 3 <code>PersistenceProvider</code>, <code>VehiculeStatutEventPublisher</code></td></tr>
-      <tr><td class="k"><code>service</code></td><td>Implémente les ports IN : orchestre modèle, validators et ports OUT</td></tr>
-      <tr><td class="k"><code>validation</code></td><td>Règles transverses : unicité, véhicule louable, chevauchement</td></tr>
-      <tr><td class="k"><code>event</code></td><td><code>VehiculeEnPanneEvent</code>, un record frugal</td></tr>
-      <tr><td class="k"><code>exception</code></td><td>Un refus métier = une exception nommée</td></tr>
-    </table>
-    <div>
-      <h3 class="state" style="font-size:34px;margin-bottom:16px">Ce qui le rend indépendant</h3>
-      <ul class="plain">
-        <li><b>Aucun framework</b> : ni Spring, ni MongoDB ; vérifié par ArchUnit</li>
-        <li><b>Les entités protègent leurs transitions</b> : un contrat ne démarre que s'il est en attente</li>
-        <li><b>Le temps est injecté</b> par une <code>Clock</code> : les tests fixent la date</li>
-        <li><b>Il déclare ses besoins sans les implémenter</b> : <code>verrouillerPourReservation</code> est un port, l'adapter MongoDB le réalise</li>
-      </ul>
-    </div>
   </div>
 </section>
 
@@ -425,15 +354,110 @@ svg text{font-family:var(--sans)}
 
 <!-- 10 bis. Design patterns -->
 <section class="slide">
-  <h2>Les design patterns du cours, là où ils nous servent</h2>
+  <h2>Les design patterns, là où ils nous servent</h2>
   <table>
     <tr><th style="width:18%">Pattern</th><th style="width:46%">Où, dans le code</th><th>Ce qu'il nous apporte</th></tr>
     <tr><td class="k">Adapter<br><span class="small">structure</span></td><td><code>VehiculeMongoPersistenceProvider</code> implémente le port out <code>VehiculePersistenceProvider</code> et délègue à Spring Data. Même chose pour le bus d'événements Spring.</td><td>Le domaine fixe l'interface, la technique s'y plie : changer de base, c'est changer d'adapter.</td></tr>
-    <tr><td class="k">Decorator<br><span class="small">structure</span></td><td><code>TransactionalContractUseCaseDecorator</code> enveloppe <code>ContractService</code> sous la même interface <code>ContractUseCase</code>.</td><td>Transaction et rejeu ajoutés sans toucher au métier (diapositive 8).</td></tr>
-    <tr><td class="k">Observer<br><span class="small">comportement</span></td><td><code>VehiculeService</code> publie <code>VehiculeEnPanneEvent</code> ; <code>VehiculeEnPanneEventListener</code> y est abonné.</td><td>Les véhicules ne dépendent pas des contrats (diapositive 9).</td></tr>
+    <tr><td class="k">Decorator<br><span class="small">structure</span></td><td><code>TransactionalContractUseCaseDecorator</code> enveloppe <code>ContractService</code> sous la même interface <code>ContractUseCase</code>.</td><td>Transaction et rejeu ajoutés sans toucher au métier (diapositive 5).</td></tr>
+    <tr><td class="k">Observer<br><span class="small">comportement</span></td><td><code>VehiculeService</code> publie <code>VehiculeEnPanneEvent</code> ; <code>VehiculeEnPanneEventListener</code> y est abonné.</td><td>Les véhicules ne dépendent pas des contrats (diapositive 6).</td></tr>
     <tr><td class="k">Strategy<br><span class="small">comportement</span></td><td>La <code>Clock</code> injectée : système en production, fixe en test. <code>ExecuteurTransactionnel</code> reçoit son critère d'erreur transitoire.</td><td>Un comportement change sans modifier la classe qui l'utilise.</td></tr>
   </table>
   <p class="small" style="margin-top:22px">Les adapters in (REST, listener, scheduler) traduisent aussi, mais dans l'autre sens : ils appellent un port au lieu de l'implémenter. Spring fournit le reste sans code de notre part (beans <b style="color:var(--ink)">Singleton</b>, <code>DomainConfiguration</code> en fabrique) : nous ne le comptons pas comme nos choix.</p>
+</section>
+
+<!-- 10 ter. Adapter -->
+<section class="slide">
+  <h2>Adapter : le domaine fixe l'interface, MongoDB s'y plie</h2>
+  <div class="codecols">
+    <div>
+      <div class="role"><b>Cible</b><span>le port OUT <code>VehiculePersistenceProvider</code>, défini par le domaine</span><b>Adapté</b><span>Spring Data, qui n'offre pas cette interface</span><b>Adapter</b><span><code>VehiculeMongoPersistenceProvider</code></span></div>
+      <ul class="plain" style="margin-top:28px">
+        <li>Traduit les objets : <code>Vehicule</code> en <code>VehiculeEntity</code></li>
+        <li>Traduit les erreurs : un doublon MongoDB devient une exception métier</li>
+        <li>Changer de base = écrire un autre adapter</li>
+      </ul>
+    </div>
+    <pre class="code"><span class="an">@Repository</span>
+<span class="kw">public</span> <span class="kw">class</span> <span class="ty">VehiculeMongoPersistenceProvider</span>
+        <span class="kw">implements</span> <span class="ty">VehiculePersistenceProvider</span> {   <span class="cm">// la cible</span>
+
+    <span class="kw">private</span> <span class="kw">final</span> <span class="ty">VehiculeMongoRepository</span> repository; <span class="cm">// l&#x27;adapté</span>
+
+    <span class="an">@Override</span>
+    <span class="kw">public</span> <span class="ty">Vehicule</span> create(<span class="ty">Vehicule</span> vehicule) {
+        <span class="kw">try</span> {
+            <span class="ty">VehiculeEntity</span> created = repository.insert(
+                    <span class="ty">VehiculeEntityMapper</span>.toDocument(vehicule));
+            <span class="kw">return</span> <span class="ty">VehiculeEntityMapper</span>.toDomain(created);
+        } <span class="kw">catch</span> (<span class="ty">DuplicateKeyException</span> exception) {
+            <span class="kw">throw</span> <span class="kw">new</span> <span class="ty">VehiculeDejaExistantException</span>(
+                    <span class="st">&quot;Immatriculation déjà utilisée&quot;</span>, exception);
+        }
+    }
+}</pre>
+  </div>
+</section>
+
+<!-- 10 quater. Decorator -->
+<section class="slide">
+  <h2>Decorator : la transaction ajoutée sans toucher au métier</h2>
+  <div class="codecols">
+    <div>
+      <div class="role"><b>Interface</b><span><code>ContractUseCase</code></span><b>Décoré</b><span><code>ContractService</code>, Java pur</span><b>Décorateur</b><span><code>TransactionalContractUseCaseDecorator</code></span></div>
+      <ul class="plain" style="margin-top:28px">
+        <li>Les écritures passent par l'exécuteur : transaction, rejeu en cas de conflit</li>
+        <li>Les lectures sont déléguées sans transaction</li>
+        <li>Le domaine ne voit ni Spring ni MongoDB</li>
+      </ul>
+    </div>
+    <pre class="code"><span class="kw">public</span> <span class="kw">class</span> <span class="ty">TransactionalContractUseCaseDecorator</span>
+        <span class="kw">implements</span> <span class="ty">ContractUseCase</span> {           <span class="cm">// même interface</span>
+
+    <span class="kw">private</span> <span class="kw">final</span> <span class="ty">ContractUseCase</span> delegue;     <span class="cm">// ContractService</span>
+    <span class="kw">private</span> <span class="kw">final</span> <span class="ty">ExecuteurTransactionnel</span> executeur;
+
+    <span class="an">@Override</span>                                  <span class="cm">// écriture : transaction</span>
+    <span class="kw">public</span> <span class="ty">Contrat</span> create(<span class="ty">Contrat</span> contrat) {
+        <span class="kw">return</span> executeur.executer(() -&gt; delegue.create(contrat));
+    }
+
+    <span class="an">@Override</span>                                  <span class="cm">// lecture : déléguée</span>
+    <span class="kw">public</span> <span class="ty">Contrat</span> read(<span class="ty">ContractId</span> id) {
+        <span class="kw">return</span> delegue.read(id);
+    }
+}
+
+<span class="cm">// DomainConfiguration : l&#x27;application choisit d&#x27;envelopper</span>
+<span class="ty">ContractService</span> service = <span class="kw">new</span> <span class="ty">ContractService</span>(<span class="cm">/* ports OUT... */</span>);
+<span class="kw">return</span> <span class="kw">new</span> <span class="ty">TransactionalContractUseCaseDecorator</span>(service, executeur);</pre>
+  </div>
+</section>
+
+<!-- 10 quinquies. Observer -->
+<section class="slide">
+  <h2>Observer : les véhicules ne connaissent pas les contrats</h2>
+  <div class="codecols" style="grid-template-columns:.62fr 1.38fr">
+    <div>
+      <div class="role"><b>Sujet</b><span><code>VehiculeService</code> publie un fait</span><b>Événement</b><span><code>VehiculeEnPanneEvent</code>, un record frugal</span><b>Observateur</b><span><code>VehiculeEnPanneEventListener</code></span></div>
+      <ul class="plain" style="margin-top:28px">
+        <li>Le publieur ignore qui réagit</li>
+        <li>Un nouveau lecteur s'ajoute sans modifier <code>VehiculeService</code></li>
+      </ul>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:18px"><pre class="code"><span class="cm">// domain, VehiculeService.declareDamaged : le sujet</span>
+vehicule.declarerEnPanne();
+<span class="ty">Vehicule</span> enPanne = persistenceProvider.save(vehicule);
+eventPublisher.publish(<span class="kw">new</span> <span class="ty">VehiculeEnPanneEvent</span>(
+        enPanne.getImmatriculation(), statutPrecedent, clock.instant()));</pre><pre class="code"><span class="cm">// adapter-writer : publie sur le bus Spring</span>
+applicationEventPublisher.publishEvent(event);
+
+<span class="cm">// adapter-listener : l&#x27;observateur, abonné à ce type d&#x27;événement</span>
+<span class="an">@EventListener</span>
+<span class="kw">public</span> <span class="kw">void</span> onVehiculeEnPanne(<span class="ty">VehiculeEnPanneEvent</span> event) {
+    contractUseCase.cancelPendingContractsOfDamagedVehicle(
+            event.immatriculation());
+}</pre></div>
+  </div>
 </section>
 
 <!-- 11. Choix -->
@@ -475,54 +499,74 @@ svg text{font-family:var(--sans)}
   </div>
 </section>
 
-<!-- 13. Tests -->
+<!-- 13. Tests unitaires -->
 <section class="slide">
-  <h2>145 tests, du domaine seul jusqu'au vrai MongoDB</h2>
-  <div class="cols c2">
-    <svg viewBox="0 0 640 470" role="img" aria-label="Nombre de tests par module">
-      <g font-size="22" fill="#14213D">
-        <text x="200" y="40" text-anchor="end">domain</text><rect x="214" y="18" width="365" height="30" rx="4" fill="#0E7A6A"/><text x="589" y="41">57</text>
-        <text x="200" y="104" text-anchor="end">adapter-rest</text><rect x="214" y="82" width="262" height="30" rx="4" fill="#1D3D9E"/><text x="486" y="105">41</text>
-        <text x="200" y="168" text-anchor="end">application</text><rect x="214" y="146" width="90" height="30" rx="4" fill="#55627A"/><text x="314" y="169">14</text>
-        <text x="200" y="232" text-anchor="end">adapter-mongo</text><rect x="214" y="210" width="83" height="30" rx="4" fill="#C79300"/><text x="307" y="233">13</text>
-        <text x="200" y="296" text-anchor="end">adapter-scheduler</text><rect x="214" y="274" width="64" height="30" rx="4" fill="#1D3D9E"/><text x="288" y="297">10</text>
-        <text x="200" y="360" text-anchor="end">adapter-listener</text><rect x="214" y="338" width="32" height="30" rx="4" fill="#1D3D9E"/><text x="256" y="361">5</text>
-        <text x="200" y="424" text-anchor="end">adapter-writer</text><rect x="214" y="402" width="32" height="30" rx="4" fill="#C79300"/><text x="256" y="425">5</text>
-      </g>
-    </svg>
+  <h2>124 tests unitaires : chaque classe testée seule</h2>
+  <div class="codecols">
     <div>
       <ul class="plain">
-        <li><b>Domaine</b> : persistances en mémoire, <code>Clock</code> fixe</li>
-        <li><b>Adapters</b> : ports mockés (Mockito, <code>@WebMvcTest</code>)</li>
-        <li><b>Intégration</b> : contexte Spring, bus, scheduler</li>
-        <li><b>Bout en bout</b> : vrai MongoDB (Testcontainers)</li>
-        <li><b>Architecture</b> : ArchUnit</li>
+        <li><b>Domaine (57)</b> : les ports OUT remplacés par des persistances en mémoire, la date fixée par une <code>Clock</code></li>
+        <li><b>API REST (41)</b> : les ports IN mockés, on vérifie codes HTTP et DTO</li>
+        <li><b>Autres adapters et application (26)</b> : Mockito, un mock par dépendance</li>
       </ul>
-      <p class="small" style="margin-top:20px">Couverture JaCoCo agrégée : <code>mvn clean verify</code>.<br>Écart au cours, assumé : nos tests d'intégration utilisent une vraie base plutôt qu'un mock.</p>
+      <p class="small" style="margin-top:22px">Comme le demande le cours : une fonction, et uniquement elle ; les cas nominaux, aux limites et d'exception.</p>
     </div>
+    <pre class="code"><span class="an">@ExtendWith</span>(<span class="ty">MockitoExtension</span>.<span class="kw">class</span>)
+<span class="kw">class</span> <span class="ty">VehiculeEnPanneEventListenerTest</span> {
+
+    <span class="an">@Mock</span>                                <span class="cm">// le port IN est simulé</span>
+    <span class="kw">private</span> <span class="ty">ContractUseCase</span> contractUseCase;
+    <span class="an">@InjectMocks</span>                         <span class="cm">// la classe testée, seule</span>
+    <span class="kw">private</span> <span class="ty">VehiculeEnPanneEventListener</span> listener;
+
+    <span class="an">@Test</span>
+    <span class="kw">void</span> delegatesCancellationOfPendingContractsToContractUseCase() {
+        when(contractUseCase
+                .cancelPendingContractsOfDamagedVehicle(<span class="ty">IMMAT</span>))
+                .thenReturn(<span class="ty">List</span>.of(annule));
+        listener.onVehiculeEnPanne(<span class="kw">new</span> <span class="ty">VehiculeEnPanneEvent</span>(
+                <span class="ty">IMMAT</span>, <span class="ty">StatutVehicule</span>.<span class="ty">DISPONIBLE</span>, <span class="ty">DATE</span>));
+        verify(contractUseCase)
+                .cancelPendingContractsOfDamagedVehicle(<span class="ty">IMMAT</span>);
+        verifyNoMoreInteractions(contractUseCase);
+    }
+}</pre>
   </div>
 </section>
 
-<!-- 14. Méthode -->
+<!-- 13 bis. Tests d'intégration -->
 <section class="slide">
-  <h2>Comment nous avons travaillé : une branche, une pull request</h2>
-  <div class="svgwrap" style="flex:none;height:300px">
-  <svg viewBox="0 0 1392 280" role="img" aria-label="Chronologie du projet du 9 au 15 décembre">
-    <line x1="40" y1="120" x2="1352" y2="120" stroke="#14213D" stroke-width="4"/>
-    <line x1="40" y1="120" x2="1352" y2="120" stroke="#fff" stroke-width="2" stroke-dasharray="22 18"/>
-    <g font-size="20" fill="#14213D" text-anchor="middle">
-      <circle cx="120" cy="120" r="12" fill="#1D3D9E"/><text x="120" y="80" font-weight="600" font-size="24">9-10 déc.</text><text x="120" y="164">Modules Maven,</text><text x="120" y="190">modèle</text>
-      <circle cx="380" cy="120" r="12" fill="#1D3D9E"/><text x="380" y="80" font-weight="600" font-size="24">11-12 déc.</text><text x="380" y="164">Domaine : services,</text><text x="380" y="190">validators, événement</text>
-      <circle cx="640" cy="120" r="12" fill="#1D3D9E"/><text x="640" y="80" font-weight="600" font-size="24">13 déc.</text><text x="640" y="164">API REST,</text><text x="640" y="190">MongoDB</text>
-      <circle cx="900" cy="120" r="12" fill="#1D3D9E"/><text x="900" y="80" font-weight="600" font-size="24">14 déc.</text><text x="900" y="164">Listener, writer, scheduler,</text><text x="900" y="190">Docker, couverture, audit</text>
-      <circle cx="1200" cy="120" r="14" fill="#F2B200" stroke="#14213D" stroke-width="2"/><text x="1200" y="80" font-weight="600" font-size="24">15 déc.</text><text x="1200" y="164">Transactions (PR #18),</text><text x="1200" y="190">client absent (PR #19), wiki</text>
-    </g>
-  </svg>
-  </div>
-  <div class="cols c3" style="margin-top:10px">
-    <div class="panel"><h3>21 pull requests</h3><p>Chaque fonctionnalité sur sa branche, puis fusionnée dans <code>main</code> par pull request.</p></div>
-    <div class="panel"><h3>Un audit, puis des correctifs</h3><p>Double réservation, écritures non atomiques : identifiées puis corrigées.</p></div>
-    <div class="panel"><h3>Documenté</h3><p>Un README par module et un wiki qui explique nos choix.</p></div>
+  <h2>21 tests d'intégration : un processus complet</h2>
+  <div class="codecols">
+    <div>
+      <ul class="plain">
+        <li><b>Réservations concurrentes</b> et <b>scénario complet</b> (API, MongoDB, panne, annulation) sur un vrai MongoDB</li>
+        <li><b>Flux de panne</b> dans le vrai contexte Spring : writer, bus, listener</li>
+        <li><b>Câblage</b> des beans, <b>scheduler</b> réel et idempotence</li>
+        <li><b>6 règles ArchUnit</b> en plus : l'architecture est testée</li>
+      </ul>
+      <p class="small" style="margin-top:22px">Écart au cours, assumé : une vraie base plutôt qu'un mock, car transactions, index uniques et conflits d'écriture n'existent que dans MongoDB.</p>
+    </div>
+    <pre class="code"><span class="an">@SpringBootTest</span>
+<span class="an">@Testcontainers</span>(disabledWithoutDocker = true)
+<span class="kw">class</span> <span class="ty">ReservationConcurrenteIntegrationTest</span> {
+
+    <span class="an">@Container</span> <span class="an">@ServiceConnection</span>        <span class="cm">// un vrai MongoDB 7, jetable</span>
+    <span class="kw">static</span> <span class="kw">final</span> <span class="ty">MongoDBContainer</span> <span class="ty">MONGO</span> =
+            <span class="kw">new</span> <span class="ty">MongoDBContainer</span>(<span class="st">&quot;mongo:7.0&quot;</span>);
+
+    <span class="an">@Test</span>
+    <span class="kw">void</span> onlyOneOfSimultaneousOverlappingBookingsSucceeds() {
+        <span class="cm">// 6 threads : même véhicule, mêmes dates, même instant</span>
+        <span class="kw">for</span> (<span class="kw">int</span> i = 0; i &lt; 6; i++) {
+            reservations.add(threads.submit(
+                    () -&gt; contractUseCase.create(contrat())));
+        }
+        <span class="cm">// ...</span>
+        assertThat(acceptees).isEqualTo(1);
+        assertThat(refusees).isEqualTo(5); <span class="cm">// chevauchement refusé</span>
+    }
+}</pre>
   </div>
 </section>
 
@@ -550,25 +594,22 @@ svg text{font-family:var(--sans)}
 
 <!-- 16. Démo -->
 <section class="slide">
-  <h2>Démonstration</h2>
-  <p class="lead">Dans Swagger UI, après <code>docker compose up -d --build</code>.</p>
-  <div class="cols c2">
-    <ol class="steps" style="list-style:none">
-      <li><span class="step-n">1</span><span>Créer un client et le véhicule <code>AB-123-CD</code></span></li>
-      <li><span class="step-n">2</span><span>Réserver deux périodes : A aujourd'hui, B la semaine prochaine</span></li>
-      <li><span class="step-n">3</span><span>Réserver une période qui chevauche A</span></li>
-      <li><span class="step-n">4</span><span>Démarrer A</span></li>
-      <li><span class="step-n">5</span><span>Déclarer le véhicule en panne</span></li>
-      <li><span class="step-n">6</span><span>Relire les contrats</span></li>
-    </ol>
-    <ol class="steps" style="list-style:none">
-      <li><span class="step-n" style="color:var(--domain)">1</span><span><b>201</b>, statut <span class="state">DISPONIBLE</span></span></li>
-      <li><span class="step-n" style="color:var(--domain)">2</span><span>Deux contrats <span class="state">EN_ATTENTE</span></span></li>
-      <li><span class="step-n" style="color:var(--stop)">3</span><span><b>409</b> : chevauchement refusé</span></li>
-      <li><span class="step-n" style="color:var(--domain)">4</span><span>A <span class="state">EN_COURS</span>, véhicule <span class="state">EN_LOCATION</span></span></li>
-      <li><span class="step-n" style="color:var(--domain)">5</span><span>Véhicule <span class="state">EN_PANNE</span></span></li>
-      <li><span class="step-n" style="color:var(--domain)">6</span><span>B <span class="state">ANNULE</span>, A toujours <span class="state">EN_COURS</span></span></li>
-    </ol>
+  <h2>Démonstration : deux routes, un événement</h2>
+  <p class="lead">Dans Swagger UI. Préparé avant l'oral : un client et le véhicule <code>AB-123-CD</code>.</p>
+  <div class="demo">
+    <div class="panel"><h3><span>1</span>Réserver</h3>
+      <span class="req">POST /api/v1/contrats</span>
+      <p>Une réservation de demain à après-demain.</p>
+      <p class="res"><b>201</b>, contrat <span class="state">EN_ATTENTE</span>. Rejouée à l'identique : <b>409</b>, chevauchement refusé.</p></div>
+    <div class="panel"><h3><span>2</span>Déclarer la panne</h3>
+      <span class="req">POST /api/v1/vehicules/
+  AB-123-CD/panne</span>
+      <p>Le véhicule passe <span class="state">EN_PANNE</span> et le domaine publie l'événement.</p>
+      <p class="res"><b>200</b>, véhicule <span class="state">EN_PANNE</span>.</p></div>
+    <div class="panel" style="border-color:var(--signal);background:var(--signal-soft)"><h3><span>3</span>L'événement</h3>
+      <span class="req" style="background:#fff">VehiculeEnPanneEvent</span>
+      <p>Le listener le reçoit et annule la réservation. On le lit dans les logs :</p>
+      <p class="res" style="border-color:#E4CF8A"><code>docker compose logs application</code> : « 1 contrat(s) EN_ATTENTE annulé(s) ».</p></div>
   </div>
 </section>
 
