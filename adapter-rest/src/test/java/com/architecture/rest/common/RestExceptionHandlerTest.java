@@ -3,6 +3,7 @@ package com.architecture.rest.common;
 import com.architecture.exception.ChevauchementLocationException;
 import com.architecture.exception.ClientAvecContratsActifsException;
 import com.architecture.exception.ClientDejaExistantException;
+import com.architecture.exception.ClientMineurException;
 import com.architecture.exception.ContratNonModifiableException;
 import com.architecture.exception.ExceptionMetier;
 import com.architecture.exception.PermisDejaUtiliseException;
@@ -44,6 +45,7 @@ class RestExceptionHandlerTest {
             Map.entry(ClientAvecContratsActifsException.class, HttpStatus.CONFLICT),
             Map.entry(VehiculeAvecContratsActifsException.class, HttpStatus.CONFLICT),
             Map.entry(ContratNonModifiableException.class, HttpStatus.UNPROCESSABLE_ENTITY),
+            Map.entry(ClientMineurException.class, HttpStatus.UNPROCESSABLE_ENTITY),
             Map.entry(VehiculeEnPanneException.class, HttpStatus.UNPROCESSABLE_ENTITY),
             Map.entry(VehiculeDejaEnLocationException.class, HttpStatus.UNPROCESSABLE_ENTITY),
             Map.entry(VehiculeEnLocationException.class, HttpStatus.UNPROCESSABLE_ENTITY),
