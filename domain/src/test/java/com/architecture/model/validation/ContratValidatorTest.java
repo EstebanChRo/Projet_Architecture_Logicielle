@@ -11,47 +11,56 @@ import com.architecture.model.StatutVehicule;
 import com.architecture.model.Vehicule;
 import com.architecture.validation.ContratValidator;
 import com.architecture.validation.VehiculeValidator;
-
+import com.architecture.validation.contrat.DemandeReservation;
 import org.junit.jupiter.api.Test;
 
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
-import java.util.Optional;
+import java.util.List;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class ContratValidatorTest {
+    private static final LocalDate AUJOURDHUI = LocalDate.of(2026, 1, 1);
+
     private final ContratValidator validator = new ContratValidator(new VehiculeValidator());
 
     @Test
     void rejectsOverlappingRentalForSameVehicleAndAllowsOtherVehicleOrSeparatePeriod() {
         Contrat existing = contrat("1", "client-1", "AB-123-CD",
                 "2026-01-10", "2026-01-15", StatutContrat.EN_ATTENTE);
+        Contrat otherVehicleExisting = contrat("5", "client-1", "XY-987-ZT",
+                "2026-01-10", "2026-01-20", StatutContrat.EN_ATTENTE);
         Contrat overlapping = contrat("2", "client-2", "AB-123-CD",
                 "2026-01-15", "2026-01-20", StatutContrat.EN_ATTENTE);
-        Contrat otherVehicle = contrat("3", "client-2", "XY-987-ZT",
-                "2026-01-10", "2026-01-20", StatutContrat.EN_ATTENTE);
         Contrat separatePeriod = contrat("4", "client-2", "AB-123-CD",
                 "2026-01-16", "2026-01-20", StatutContrat.EN_ATTENTE);
 
         assertThrows(ChevauchementLocationException.class,
-                () -> validator.validerAbsenceChevauchement(overlapping, existing, LocalDate.of(2026, 1, 1)));
-        assertDoesNotThrow(() ->
-                validator.validerAbsenceChevauchement(otherVehicle, existing, LocalDate.of(2026, 1, 1)));
-        assertDoesNotThrow(() ->
-                validator.validerAbsenceChevauchement(separatePeriod, existing, LocalDate.of(2026, 1, 1)));
+                () -> validator.validerReservation(demande(overlapping, existing)));
+        assertDoesNotThrow(() -> validator.validerReservation(demande(overlapping, otherVehicleExisting)));
+        assertDoesNotThrow(() -> validator.validerReservation(demande(separatePeriod, existing)));
     }
 
     @Test
     void rejectsRentalOnBrokenVehicle() {
         Contrat contrat = contrat("1", "client-1", "AB-123-CD",
                 "2026-01-10", "2026-01-15", StatutContrat.EN_ATTENTE);
-        Vehicule enPanne = vehicule(StatutVehicule.EN_PANNE);
 
-        assertThrows(VehiculeEnPanneException.class,
-                () -> validator.validerCreation(contrat, enPanne, Optional.empty(), LocalDate.of(2026, 1, 1)));
+        assertThrows(VehiculeEnPanneException.class, () -> validator.validerReservation(
+                new DemandeReservation(contrat, vehicule(StatutVehicule.EN_PANNE), List.of(), AUJOURDHUI)));
+    }
+
+    @Test
+    void rejectsStartDateInThePast() {
+        Contrat contrat = contrat("1", "client-1", "AB-123-CD",
+                "2025-12-31", "2026-01-15", StatutContrat.EN_ATTENTE);
+
+        assertThrows(IllegalArgumentException.class, () -> validator.validerReservation(demande(contrat)));
+        assertDoesNotThrow(() -> validator.validerReservation(new DemandeReservation(
+                contrat, vehicule(StatutVehicule.DISPONIBLE), List.of(), LocalDate.of(2025, 12, 31))));
     }
 
     @Test
@@ -62,26 +71,47 @@ class ContratValidatorTest {
                 "2026-01-07", "2026-01-09", StatutContrat.EN_ATTENTE);
         Contrat reservationAujourdhui = contrat("3", "client-3", "AB-123-CD",
                 "2026-01-06", "2026-01-09", StatutContrat.EN_ATTENTE);
+        LocalDate sixJanvier = LocalDate.of(2026, 1, 6);
 
-        assertDoesNotThrow(() -> validator.validerAbsenceChevauchement(
-                reservationDemain, enRetard, LocalDate.of(2026, 1, 6)));
-        assertThrows(ChevauchementLocationException.class, () -> validator.validerAbsenceChevauchement(
-                reservationAujourdhui, enRetard, LocalDate.of(2026, 1, 6)));
+        assertDoesNotThrow(() -> validator.validerReservation(new DemandeReservation(
+                reservationDemain, vehicule(StatutVehicule.DISPONIBLE), List.of(enRetard), sixJanvier)));
+        assertThrows(ChevauchementLocationException.class, () -> validator.validerReservation(new DemandeReservation(
+                reservationAujourdhui, vehicule(StatutVehicule.DISPONIBLE), List.of(enRetard), sixJanvier)));
     }
 
     @Test
-    void creationValidatesOnlyTargetedExistingContract() {
-        Contrat nouvelleReservation = contrat("2", "client-2", "AB-123-CD",
-                "2026-01-16", "2026-01-20", StatutContrat.EN_ATTENTE);
-        Contrat existant = contrat("1", "client-1", "AB-123-CD",
+    void modifiedContractDoesNotOverlapItsOwnRecord() {
+        Contrat enregistre = contrat("1", "client-1", "AB-123-CD",
+                "2026-01-10", "2026-01-15", StatutContrat.EN_ATTENTE);
+        Contrat modifie = contrat("1", "client-1", "AB-123-CD",
+                "2026-01-12", "2026-01-18", StatutContrat.EN_ATTENTE);
+
+        assertDoesNotThrow(() -> validator.validerReservation(demande(modifie, enregistre)));
+    }
+
+    @Test
+    void stopsAtFirstFailingRuleInChainOrder() {
+        Contrat existing = contrat("1", "client-1", "AB-123-CD",
+                "2026-01-10", "2026-01-15", StatutContrat.EN_ATTENTE);
+        Contrat overlapping = contrat("2", "client-2", "AB-123-CD",
+                "2026-01-12", "2026-01-20", StatutContrat.EN_ATTENTE);
+
+        assertThrows(VehiculeEnPanneException.class, () -> validator.validerReservation(new DemandeReservation(
+                overlapping, vehicule(StatutVehicule.EN_PANNE), List.of(existing), AUJOURDHUI)));
+    }
+
+    @Test
+    void requestRejectsVehicleThatDoesNotMatchContract() {
+        Contrat contrat = contrat("1", "client-1", "XY-987-ZT",
                 "2026-01-10", "2026-01-15", StatutContrat.EN_ATTENTE);
 
-        assertDoesNotThrow(() -> validator.validerCreation(
-                nouvelleReservation, vehicule(StatutVehicule.DISPONIBLE),
-                Optional.of(existant), LocalDate.of(2026, 1, 1)));
-        assertDoesNotThrow(() -> validator.validerCreation(
-                nouvelleReservation, vehicule(StatutVehicule.DISPONIBLE),
-                Optional.empty(), LocalDate.of(2026, 1, 1)));
+        assertThrows(IllegalArgumentException.class,
+                () -> new DemandeReservation(contrat, vehicule(StatutVehicule.DISPONIBLE), List.of(), AUJOURDHUI));
+    }
+
+    private DemandeReservation demande(Contrat contrat, Contrat... contratsDuVehicule) {
+        return new DemandeReservation(contrat, vehicule(StatutVehicule.DISPONIBLE),
+                List.of(contratsDuVehicule), AUJOURDHUI);
     }
 
     private Contrat contrat(String id, String clientId, String vehiculeId,
