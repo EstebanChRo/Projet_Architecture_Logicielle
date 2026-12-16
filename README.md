@@ -89,6 +89,7 @@ un conflit, `422` pour une règle métier non satisfaite et `500` pour une erreu
 ## Règles métier principales
 
 - Un client ne peut pas partager son identité ou son numéro de permis avec un autre client.
+- Un client doit être majeur le jour où il réserve, donc aussi au début de la location.
 - L'immatriculation identifie un véhicule ; un véhicule en panne ne peut pas être réservé.
 - Les périodes de contrats actifs d'un même véhicule ne peuvent pas se chevaucher.
 - Un contrat en cours ou en retard ne peut pas être supprimé ou annulé comme une réservation en attente.
