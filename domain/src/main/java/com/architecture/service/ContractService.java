@@ -17,6 +17,7 @@ import com.architecture.port.out.ClientPersistenceProvider;
 import com.architecture.port.out.ContratPersistenceProvider;
 import com.architecture.port.out.VehiculePersistenceProvider;
 import com.architecture.validation.ContratValidator;
+import com.architecture.validation.contrat.DemandeReservation;
 
 import java.time.Clock;
 import java.time.LocalDate;
@@ -25,7 +26,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Optional;
 
 /**
  * Implémentation du cas d'utilisation métier des contrats.
@@ -59,8 +59,7 @@ public class ContractService implements ContractUseCase {
     public Contrat create(Contrat contrat) {
         Objects.requireNonNull(contrat, "Le contrat à créer est obligatoire");
         LocalDate aujourdhui = dateActuelle();
-        validerDateDebut(contrat.getDateDebut(), aujourdhui);
-        trouverClient(contrat.getClientId());
+        Client client = trouverClient(contrat.getClientId());
         Vehicule vehicule = trouverVehicule(contrat.getVehiculeId());
         Contrat nouveauContrat = new Contrat(
                 ContractId.generate(),
@@ -69,9 +68,7 @@ public class ContractService implements ContractUseCase {
                 contrat.getDateDebut(),
                 contrat.getDateFin(),
                 StatutContrat.EN_ATTENTE);
-        validator.validerCreation(nouveauContrat, vehicule, Optional.empty(), aujourdhui);
-        vehiculePersistenceProvider.verrouillerPourReservation(nouveauContrat.getVehiculeId());
-        validerAbsenceChevauchement(nouveauContrat, aujourdhui);
+        validerReservation(nouveauContrat, client, vehicule, aujourdhui);
         return contratPersistenceProvider.save(nouveauContrat);
     }
 
@@ -94,17 +91,14 @@ public class ContractService implements ContractUseCase {
         }
 
         LocalDate aujourdhui = dateActuelle();
-        validerDateDebut(contrat.getDateDebut(), aujourdhui);
-        trouverClient(contrat.getClientId());
+        Client client = trouverClient(contrat.getClientId());
         Vehicule vehicule = trouverVehicule(contrat.getVehiculeId());
         Contrat contratModifie = existant.modifierDetails(
                 contrat.getClientId(),
                 contrat.getVehiculeId(),
                 contrat.getDateDebut(),
                 contrat.getDateFin());
-        validator.validerCreation(contratModifie, vehicule, Optional.empty(), aujourdhui);
-        vehiculePersistenceProvider.verrouillerPourReservation(contratModifie.getVehiculeId());
-        validerAbsenceChevauchement(contratModifie, aujourdhui);
+        validerReservation(contratModifie, client, vehicule, aujourdhui);
         return contratPersistenceProvider.save(contratModifie);
     }
 
@@ -260,10 +254,18 @@ public class ContractService implements ContractUseCase {
         return contratsAnnules;
     }
 
-    private void validerAbsenceChevauchement(Contrat contrat, LocalDate aujourdhui) {
-        for (Contrat existant : contratPersistenceProvider.findByVehiculeId(contrat.getVehiculeId())) {
-            validator.validerAbsenceChevauchement(contrat, existant, aujourdhui);
-        }
+    /**
+     * Verrouille le véhicule, puis passe la réservation dans la chaîne de validation.
+     * <p>
+     * Le verrou précède la lecture des contrats existants : deux réservations concurrentes du même
+     * véhicule entrent alors en conflit, et la rejouée voit le contrat enregistré par l'autre. Dans une
+     * transaction, une réservation refusée annule aussi l'écriture du verrou.
+     */
+    private void validerReservation(Contrat contrat, Client client, Vehicule vehicule, LocalDate aujourdhui) {
+        vehiculePersistenceProvider.verrouillerPourReservation(contrat.getVehiculeId());
+        List<Contrat> contratsDuVehicule = contratPersistenceProvider.findByVehiculeId(contrat.getVehiculeId());
+        validator.validerReservation(new DemandeReservation(
+                contrat, client, vehicule, contratsDuVehicule, aujourdhui));
     }
 
     private Client trouverClient(ClientId id) {
@@ -285,12 +287,5 @@ public class ContractService implements ContractUseCase {
 
     private LocalDate dateActuelle() {
         return LocalDate.now(clock);
-    }
-
-    private void validerDateDebut(LocalDate dateDebut, LocalDate aujourdhui) {
-        if (dateDebut.isBefore(aujourdhui)) {
-            throw new IllegalArgumentException(
-                    "La date de début du contrat ne peut pas être antérieure à aujourd'hui");
-        }
     }
 }

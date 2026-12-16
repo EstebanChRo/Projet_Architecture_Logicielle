@@ -25,6 +25,7 @@ coordonnant le modèle, les validateurs et les ports out.
   `EN_RETARD`. L'identité et le permis sont vérifiés lors de la création et de la mise à jour ; la date
   de naissance et la date d'acquisition ne peuvent pas être dans le futur.
 - Les contrats requièrent un client et un véhicule existants, des dates cohérentes et un véhicule louable.
+  Le client doit être majeur le jour de la réservation (création ou modification du contrat).
   Les périodes bloquantes (`EN_ATTENTE`, `EN_COURS`, `EN_RETARD`) d'un même véhicule ne peuvent pas se
   chevaucher ; un contrat `EN_RETARD` continue d'occuper le véhicule jusqu'à sa restitution.
 - Le démarrage et la clôture d'une location mettent à jour le contrat et le statut du véhicule ensemble.
@@ -46,7 +47,8 @@ véhicule déjà en panne ne republie pas l'événement.
 
 - `ValueObjectsTest`, `EntitesIdentityTest` et `ExceptionsMetierTest` : objets valeur, identité des
   entités et exceptions métier.
-- `ClientAndVehiculeValidatorTest` et `ContratValidatorTest` : contraintes d'unicité, louabilité et
-  chevauchements de périodes.
+- `ClientAndVehiculeValidatorTest` et `ContratValidatorTest` : contraintes d'unicité, majorité du client,
+  louabilité et chevauchements de périodes.
+- `EtapeValidationTest` : parcours de la chaîne de validation (ordre des étapes, arrêt au premier refus).
 - `DomainServicesTest` : cas d'utilisation avec des ports de persistance et de publication en mémoire.
 - `VehiculeEnPanneEventTest` : validation et comportement de l'événement métier.

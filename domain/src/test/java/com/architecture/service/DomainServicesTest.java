@@ -3,6 +3,7 @@ package com.architecture.service;
 import com.architecture.event.VehiculeEnPanneEvent;
 import com.architecture.exception.ClientAvecContratsActifsException;
 import com.architecture.exception.ChevauchementLocationException;
+import com.architecture.exception.ClientMineurException;
 import com.architecture.exception.ContratNonModifiableException;
 import com.architecture.exception.RessourceIntrouvableException;
 import com.architecture.exception.VehiculeAvecContratsActifsException;
@@ -312,6 +313,34 @@ class DomainServicesTest {
 
         assertThrows(IllegalArgumentException.class, () -> data.contractService().update(update));
         assertEquals(LocalDate.of(2026, 3, 20), existing.getDateDebut());
+        assertEquals(saveCalls, data.contracts.saveCalls);
+    }
+
+    @Test
+    void contractCreateAndUpdateRejectClientWhoIsMinorOnReservationDay() {
+        TestData data = new TestData();
+        Client adulte = data.client(ClientId.generate(), "Alice", "Martin", "AB123");
+        Client mineur = new Client(ClientId.generate(), "Léo", "Martin", LocalDate.of(2008, 3, 16),
+                new NumPermis("CD456"), "1 rue de Paris");
+        data.clients.save(adulte);
+        data.clients.save(mineur);
+        Vehicule vehicle = data.vehicle(StatutVehicule.DISPONIBLE);
+        data.vehicles.save(vehicle);
+        int saveCalls = data.contracts.saveCalls;
+
+        assertThrows(ClientMineurException.class, () -> data.contractService().create(data.contract(
+                "minor-create", vehicle.getImmatriculation(), StatutContrat.EN_ATTENTE,
+                LocalDate.of(2026, 3, 20), LocalDate.of(2026, 3, 22), mineur.getId())));
+        assertEquals(saveCalls, data.contracts.saveCalls);
+
+        Contrat reserve = data.contractService().create(data.contract(
+                "adult-create", vehicle.getImmatriculation(), StatutContrat.EN_ATTENTE,
+                LocalDate.of(2026, 3, 20), LocalDate.of(2026, 3, 22), adulte.getId()));
+        saveCalls = data.contracts.saveCalls;
+        Contrat transfereAuMineur = new Contrat(reserve.getId(), mineur.getId(), vehicle.getImmatriculation(),
+                LocalDate.of(2026, 3, 20), LocalDate.of(2026, 3, 22), StatutContrat.EN_ATTENTE);
+
+        assertThrows(ClientMineurException.class, () -> data.contractService().update(transfereAuMineur));
         assertEquals(saveCalls, data.contracts.saveCalls);
     }
 
