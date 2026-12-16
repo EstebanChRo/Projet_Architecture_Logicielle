@@ -354,15 +354,17 @@ svg text{font-family:var(--sans)}
 
 <!-- 10 bis. Design patterns -->
 <section class="slide">
-  <h2>Les design patterns, là où ils nous servent</h2>
+  <h2>Les design patterns du projet</h2>
   <table>
-    <tr><th style="width:18%">Pattern</th><th style="width:46%">Où, dans le code</th><th>Ce qu'il nous apporte</th></tr>
-    <tr><td class="k">Adapter<br><span class="small">structure</span></td><td><code>VehiculeMongoPersistenceProvider</code> implémente le port out <code>VehiculePersistenceProvider</code> et délègue à Spring Data. Même chose pour le bus d'événements Spring.</td><td>Le domaine fixe l'interface, la technique s'y plie : changer de base, c'est changer d'adapter.</td></tr>
-    <tr><td class="k">Decorator<br><span class="small">structure</span></td><td><code>TransactionalContractUseCaseDecorator</code> enveloppe <code>ContractService</code> sous la même interface <code>ContractUseCase</code>.</td><td>Transaction et rejeu ajoutés sans toucher au métier (diapositive 5).</td></tr>
-    <tr><td class="k">Observer<br><span class="small">comportement</span></td><td><code>VehiculeService</code> publie <code>VehiculeEnPanneEvent</code> ; <code>VehiculeEnPanneEventListener</code> y est abonné.</td><td>Les véhicules ne dépendent pas des contrats (diapositive 6).</td></tr>
-    <tr><td class="k">Strategy<br><span class="small">comportement</span></td><td>La <code>Clock</code> injectée : système en production, fixe en test. <code>ExecuteurTransactionnel</code> reçoit son critère d'erreur transitoire.</td><td>Un comportement change sans modifier la classe qui l'utilise.</td></tr>
+    <tr><th style="width:27%">Pattern</th><th style="width:17%">Famille</th><th>Où, dans le projet</th></tr>
+    <tr><td class="k">Adapter <span class="tag t-dom">détaillé</span></td><td>structure</td><td>Adapters out : MongoDB, bus d'événements Spring</td></tr>
+    <tr><td class="k">Decorator <span class="tag t-dom">détaillé</span></td><td>structure</td><td>Transaction autour de <code>ContractUseCase</code></td></tr>
+    <tr><td class="k">Observer <span class="tag t-dom">détaillé</span></td><td>comportement</td><td>Panne d'un véhicule, puis annulation des réservations</td></tr>
+    <tr><td class="k">Chain of Responsibility <span class="tag t-dom">détaillé</span></td><td>comportement</td><td>Règles de validation d'une réservation</td></tr>
+    <tr><td class="k">Template Method</td><td>comportement</td><td>Parcours commun des étapes de validation</td></tr>
+    <tr><td class="k">Strategy</td><td>comportement</td><td><code>Clock</code> injectée, critère d'erreur transitoire du rejeu</td></tr>
+    <tr><td class="k">Singleton, Factory</td><td>création</td><td>Fournis par Spring : beans uniques, <code>DomainConfiguration</code></td></tr>
   </table>
-  <p class="small" style="margin-top:22px">Les adapters in (REST, listener, scheduler) traduisent aussi, mais dans l'autre sens : ils appellent un port au lieu de l'implémenter. Spring fournit le reste sans code de notre part (beans <b style="color:var(--ink)">Singleton</b>, <code>DomainConfiguration</code> en fabrique) : nous ne le comptons pas comme nos choix.</p>
 </section>
 
 <!-- 10 ter. Adapter -->
@@ -457,6 +459,40 @@ applicationEventPublisher.publishEvent(event);
     contractUseCase.cancelPendingContractsOfDamagedVehicle(
             event.immatriculation());
 }</pre></div>
+  </div>
+</section>
+
+<!-- 10 sexies. Chain of Responsibility -->
+<section class="slide">
+  <h2>Chain of Responsibility : une règle par maillon</h2>
+  <div class="codecols">
+    <div>
+      <div class="role"><b>Maillon</b><span><code>EtapeValidation&lt;T&gt;</code>, une règle par étape</span><b>Chaîne</b><span>date de début, client majeur, véhicule louable, chevauchement</span><b>Assemblage</b><span><code>ContratValidator</code>, une seule fois</span></div>
+      <ul class="plain" style="margin-top:28px">
+        <li>La première règle refusée arrête la chaîne</li>
+        <li>Nouvelle règle = une classe et une ligne, comme la majorité du client</li>
+        <li><code>valider</code> est une Template Method : le parcours est commun</li>
+      </ul>
+    </div>
+    <pre class="code"><span class="kw">public</span> <span class="kw">abstract</span> <span class="kw">class</span> <span class="ty">EtapeValidation</span>&lt;<span class="ty">T</span>&gt; {
+    <span class="kw">private</span> <span class="ty">EtapeValidation</span>&lt;<span class="ty">T</span>&gt; suivante;
+
+    <span class="kw">protected</span> <span class="kw">abstract</span> <span class="kw">void</span> verifier(<span class="ty">T</span> aValider); <span class="cm">// la règle</span>
+
+    <span class="kw">public</span> <span class="kw">final</span> <span class="kw">void</span> valider(<span class="ty">T</span> aValider) {     <span class="cm">// le parcours</span>
+        verifier(aValider);              <span class="cm">// refus : exception, arrêt</span>
+        <span class="kw">if</span> (suivante != <span class="kw">null</span>) {
+            suivante.valider(aValider);
+        }
+    }
+}
+
+<span class="cm">// ContratValidator : chaîne assemblée une seule fois</span>
+<span class="ty">EtapeValidation</span>&lt;<span class="ty">DemandeReservation</span>&gt; tete = <span class="kw">new</span> <span class="ty">DateDebutNonPasseeEtape</span>();
+<span class="kw">this</span>.chaineReservation = tete
+        .puis(<span class="kw">new</span> <span class="ty">ClientMajeurEtape</span>())
+        .puis(<span class="kw">new</span> <span class="ty">VehiculeLouableEtape</span>(vehiculeValidator))
+        .puis(<span class="kw">new</span> <span class="ty">AbsenceChevauchementEtape</span>());</pre>
   </div>
 </section>
 
